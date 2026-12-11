@@ -1,0 +1,7 @@
+{
+  "description": "Persistent HAMT std.collections.Map<Int, Int> (2,000 inserts, 10,000 lookups, 2,000 updates, 500 removals)",
+  "z_entry": "bench.Main.bench",
+  "expected": "31499000",
+  "warmup": 1,
+  "runs": 5
+}

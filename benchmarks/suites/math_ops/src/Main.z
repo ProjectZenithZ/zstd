@@ -1,0 +1,20 @@
+package bench.Main;
+
+import std.math.absInt;
+import std.math.clampInt;
+import std.math.minInt;
+import std.math.maxInt;
+
+export pure Int bench() {
+    Int acc = 0;
+    Int i = 0;
+    while (i < 100000) {
+        Int v = (i * 17) % 1000 - 500;
+        Int a = absInt(v);
+        Int c = clampInt(a, 50, 400);
+        Int m = minInt(c, maxInt(100, i % 500));
+        acc = acc + m;
+        i = i + 1;
+    }
+    return acc;
+}

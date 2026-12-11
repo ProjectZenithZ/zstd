@@ -1,0 +1,42 @@
+package bench.Main;
+
+import std.collections.Map;
+
+export pure Int bench() {
+    Int total = 0;
+    Int round = 0;
+    while (round < 50) {
+        Map<Int, String> table = Map<Int, String>.empty();
+        Int i = 0;
+        while (i < 200) {
+            Int code = (i + round) % 12;
+            String label = "tile_dddd";
+            if (code == 0) { label = "item_a"; }
+            else if (code == 1) { label = "item_bb"; }
+            else if (code == 2) { label = "item_ccc"; }
+            else if (code == 3) { label = "item_dddd"; }
+            else if (code == 4) { label = "node_a"; }
+            else if (code == 5) { label = "node_bb"; }
+            else if (code == 6) { label = "node_ccc"; }
+            else if (code == 7) { label = "node_dddd"; }
+            else if (code == 8) { label = "tile_a"; }
+            else if (code == 9) { label = "tile_bb"; }
+            else if (code == 10) { label = "tile_ccc"; }
+            table = table.set(i, label);
+            i = i + 1;
+        }
+
+        Int hits = 0;
+        Int j = 0;
+        while (j < 200) {
+            String val = table.getOr(j, "miss");
+            if (val == "item_a" || val == "node_bb" || val == "tile_ccc") {
+                hits = hits + 1;
+            }
+            j = j + 1;
+        }
+        total = total + hits + table.count;
+        round = round + 1;
+    }
+    return total;
+}

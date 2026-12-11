@@ -20,11 +20,13 @@ import std.math.clamp;
 Run `python3 benchmarks/harness.py` (powered by [`zbench`](https://github.com/ProjectZenithZ/zbench)) to refresh the table below automatically.
 
 <!-- BENCHMARKS:START -->
-_Last updated: 2026-12-11 19:55 UTC · Host: Darwin (arm64) · Median wall time (lower is better)_
+_Last updated: 2026-12-11 20:13 UTC · Host: Darwin (arm64) · Median wall time (lower is better)_
 
 | Suite | c | rust | java | js | python | z-native | z-interp | Z-Native vs C |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **math_ops** | 3.29 ms | 3.50 ms | — | 30.97 ms | 52.29 ms | 13.64 ms | 88.05 ms | 4.14× |
+| **map_ops** | 3.03 ms | 3.29 ms | — | 30.72 ms | 20.55 ms | 31.06 ms | 93.81 ms | 10.26× |
+| **math_ops** | 3.27 ms | 3.59 ms | — | 30.53 ms | 50.72 ms | 11.78 ms | 87.06 ms | 3.60× |
+| **string_ops** | 3.39 ms | 4.06 ms | — | 31.73 ms | 21.61 ms | 38.43 ms | 119.61 ms | 11.32× |
 
 ![Benchmark History](benchmarks/history.svg)
 <!-- BENCHMARKS:END -->

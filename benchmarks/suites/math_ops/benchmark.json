@@ -1,0 +1,7 @@
+{
+  "description": "std.math helpers (clampInt, absInt, minInt, maxInt) over 100,000 iterations",
+  "z_entry": "bench.Main.bench",
+  "expected": "17633200",
+  "warmup": 1,
+  "runs": 5
+}

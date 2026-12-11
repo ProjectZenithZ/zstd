@@ -1,0 +1,7 @@
+{
+  "description": "String and Map<Int, String> workload (50 rounds x 200 inserts, lookups, and string equality checks via std.collections.Map)",
+  "z_entry": "bench.Main.bench",
+  "expected": "12499",
+  "warmup": 1,
+  "runs": 5
+}

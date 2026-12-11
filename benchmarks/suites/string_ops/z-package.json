@@ -1,0 +1,9 @@
+{
+  "name": "bench",
+  "version": "0.1.0",
+  "src": "src",
+  "entry": "bench.Main",
+  "dependencies": {
+    "z:zstd": "0.1.0"
+  }
+}
