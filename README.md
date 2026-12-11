@@ -20,5 +20,9 @@ import std.math.clamp;
 Run `python3 benchmarks/harness.py` (powered by [`zbench`](https://github.com/ProjectZenithZ/zbench)) to refresh the table below automatically.
 
 <!-- BENCHMARKS:START -->
-_Run `python3 benchmarks/harness.py` to populate benchmark results._
+_Last updated: 2026-12-11 19:52 UTC · Host: Darwin (arm64) · Median wall time (lower is better)_
+
+| Suite | c | rust | js | python | z-native | z-interp | Z-Native vs C |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **math_ops** | 3.10 ms | 3.59 ms | 32.20 ms | 52.84 ms | 12.16 ms | 90.65 ms | 3.92× |
 <!-- BENCHMARKS:END -->
