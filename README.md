@@ -12,3 +12,13 @@ Add `"z:zstd": "0.1.0"` to `dependencies` in `z-package.json` and import symbols
 ```z
 import std.math.clamp;
 ```
+
+---
+
+## Benchmarks
+
+Run `python3 benchmarks/harness.py` (powered by [`zbench`](https://github.com/ProjectZenithZ/zbench)) to refresh the table below automatically.
+
+<!-- BENCHMARKS:START -->
+_Run `python3 benchmarks/harness.py` to populate benchmark results._
+<!-- BENCHMARKS:END -->

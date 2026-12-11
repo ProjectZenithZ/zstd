@@ -1,0 +1,9 @@
+{
+  "suites_dir": "benchmarks/suites",
+  "build_dir": "benchmarks/build",
+  "reports_dir": "benchmarks/reports",
+  "readme": "README.md",
+  "z_limit": 1000000000,
+  "warmup": 1,
+  "runs": 5
+}
