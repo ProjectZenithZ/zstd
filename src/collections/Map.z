@@ -86,16 +86,8 @@ export struct HamtNode<K, V> {
 			MapEntry<K, V>? maybeExisting = this.leaves[leafIdx];
 			if (maybeExisting != null) {
 				if (maybeExisting.key == key) {
-					MapEntry<K, V>[] nextLeaves = [];
-					Int i = 0;
-					for (MapEntry<K, V> e in this.leaves) {
-						if (i == leafIdx) {
-							nextLeaves = nextLeaves.append(newEntry);
-						} else {
-							nextLeaves = nextLeaves.append(e);
-						}
-						i = i + 1;
-					}
+					MapEntry<K, V>[] nextLeaves = this.leaves;
+					nextLeaves.set(leafIdx, newEntry);
 					HamtNode<K, V> updated = HamtNode<K, V>(
 						leafBitmap: this.leafBitmap,
 						childBitmap: this.childBitmap,
@@ -150,16 +142,8 @@ export struct HamtNode<K, V> {
 			HamtNode<K, V>? maybeChild = this.children[childIdx];
 			if (maybeChild != null) {
 				HamtSetResult<K, V> subRes = maybeChild.setAt(keyHash, shift + 5, key, value);
-				HamtNode<K, V>[] nextChildren = [];
-				Int ci = 0;
-				for (HamtNode<K, V> c in this.children) {
-					if (ci == childIdx) {
-						nextChildren = nextChildren.append(subRes.node);
-					} else {
-						nextChildren = nextChildren.append(c);
-					}
-					ci = ci + 1;
-				}
+				HamtNode<K, V>[] nextChildren = this.children;
+				nextChildren.set(childIdx, subRes.node);
 				HamtNode<K, V> updated = HamtNode<K, V>(
 					leafBitmap: this.leafBitmap,
 					childBitmap: this.childBitmap,
