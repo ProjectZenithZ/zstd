@@ -1,93 +1,449 @@
 package std.collections;
 
-export struct Map<K, V> {
-	MapEntry<K, V>[] entries;
+export struct HamtNode<K, V> {
+	Int leafBitmap;
+	Int childBitmap;
+	MapEntry<K, V>[] leaves;
+	HamtNode<K, V>[] children;
 
-	static pure Map<K, V> empty() {
-		MapEntry<K, V>[] empty = [];
-		return Map<K, V>(entries: empty);
+	static pure HamtNode<K, V> empty() {
+		MapEntry<K, V>[] emptyLeaves = [];
+		HamtNode<K, V>[] emptyChildren = [];
+		return HamtNode<K, V>(
+			leafBitmap: 0,
+			childBitmap: 0,
+			leaves: emptyLeaves,
+			children: emptyChildren,
+		);
 	}
 
-	pure MapEntry<K, V>[] toEntries() => this.entries;
+	pure Bool isEmpty() =>
+		this.leafBitmap == 0 && this.childBitmap == 0 && this.leaves.length == 0;
+
+	pure MapEntry<K, V>[] collectEntries(MapEntry<K, V>[] acc) {
+		MapEntry<K, V>[] out = acc;
+		for (MapEntry<K, V> e in this.leaves) {
+			out = out.append(e);
+		}
+		for (HamtNode<K, V> c in this.children) {
+			out = c.collectEntries(out);
+		}
+		return out;
+	}
+
+	pure K[] collectKeys(K[] acc) {
+		K[] out = acc;
+		for (MapEntry<K, V> e in this.leaves) {
+			out = out.append(e.key);
+		}
+		for (HamtNode<K, V> c in this.children) {
+			out = c.collectKeys(out);
+		}
+		return out;
+	}
+
+	pure V[] collectValues(V[] acc) {
+		V[] out = acc;
+		for (MapEntry<K, V> e in this.leaves) {
+			out = out.append(e.value);
+		}
+		for (HamtNode<K, V> c in this.children) {
+			out = c.collectValues(out);
+		}
+		return out;
+	}
+
+	pure HamtSetResult<K, V> setAt(Int keyHash, Int shift, K key, V value) {
+		MapEntry<K, V> newEntry = MapEntry<K, V>(key: key, value: value);
+		if (shift >= 30) {
+			MapEntry<K, V>[] nextLeaves = [];
+			Bool replaced = false;
+			for (MapEntry<K, V> e in this.leaves) {
+				if (e.key == key) {
+					nextLeaves = nextLeaves.append(newEntry);
+					replaced = true;
+				} else {
+					nextLeaves = nextLeaves.append(e);
+				}
+			}
+			if (!replaced) {
+				nextLeaves = nextLeaves.append(newEntry);
+			}
+			HamtNode<K, V> updated = HamtNode<K, V>(
+				leafBitmap: 0,
+				childBitmap: 0,
+				leaves: nextLeaves,
+				children: this.children,
+			);
+			return HamtSetResult<K, V>(node: updated, added: !replaced);
+		}
+
+		Int bit = 1 << ((keyHash >> shift) & 31);
+		Int mask = bit - 1;
+
+		if ((this.leafBitmap & bit) != 0) {
+			Int leafIdx = popcount(this.leafBitmap & mask);
+			MapEntry<K, V>? maybeExisting = this.leaves[leafIdx];
+			if (maybeExisting != null) {
+				if (maybeExisting.key == key) {
+					MapEntry<K, V>[] nextLeaves = [];
+					Int i = 0;
+					for (MapEntry<K, V> e in this.leaves) {
+						if (i == leafIdx) {
+							nextLeaves = nextLeaves.append(newEntry);
+						} else {
+							nextLeaves = nextLeaves.append(e);
+						}
+						i = i + 1;
+					}
+					HamtNode<K, V> updated = HamtNode<K, V>(
+						leafBitmap: this.leafBitmap,
+						childBitmap: this.childBitmap,
+						leaves: nextLeaves,
+						children: this.children,
+					);
+					return HamtSetResult<K, V>(node: updated, added: false);
+				}
+
+				// Slot collision at this level: push both entries into a new child node.
+				HamtNode<K, V> sub = HamtNode<K, V>.empty();
+				HamtSetResult<K, V> r1 = sub.setAt(hash(maybeExisting.key), shift + 5, maybeExisting.key, maybeExisting.value);
+				HamtSetResult<K, V> r2 = r1.node.setAt(keyHash, shift + 5, key, value);
+
+				MapEntry<K, V>[] nextLeaves = [];
+				Int li = 0;
+				for (MapEntry<K, V> e in this.leaves) {
+					if (li != leafIdx) {
+						nextLeaves = nextLeaves.append(e);
+					}
+					li = li + 1;
+				}
+
+				Int childIdx = popcount(this.childBitmap & mask);
+				HamtNode<K, V>[] nextChildren = [];
+				Int ci = 0;
+				Bool inserted = false;
+				for (HamtNode<K, V> c in this.children) {
+					if (ci == childIdx) {
+						nextChildren = nextChildren.append(r2.node);
+						inserted = true;
+					}
+					nextChildren = nextChildren.append(c);
+					ci = ci + 1;
+				}
+				if (!inserted) {
+					nextChildren = nextChildren.append(r2.node);
+				}
+
+				HamtNode<K, V> updated = HamtNode<K, V>(
+					leafBitmap: this.leafBitmap ^ bit,
+					childBitmap: this.childBitmap | bit,
+					leaves: nextLeaves,
+					children: nextChildren,
+				);
+				return HamtSetResult<K, V>(node: updated, added: true);
+			}
+		}
+
+		if ((this.childBitmap & bit) != 0) {
+			Int childIdx = popcount(this.childBitmap & mask);
+			HamtNode<K, V>? maybeChild = this.children[childIdx];
+			if (maybeChild != null) {
+				HamtSetResult<K, V> subRes = maybeChild.setAt(keyHash, shift + 5, key, value);
+				HamtNode<K, V>[] nextChildren = [];
+				Int ci = 0;
+				for (HamtNode<K, V> c in this.children) {
+					if (ci == childIdx) {
+						nextChildren = nextChildren.append(subRes.node);
+					} else {
+						nextChildren = nextChildren.append(c);
+					}
+					ci = ci + 1;
+				}
+				HamtNode<K, V> updated = HamtNode<K, V>(
+					leafBitmap: this.leafBitmap,
+					childBitmap: this.childBitmap,
+					leaves: this.leaves,
+					children: nextChildren,
+				);
+				return HamtSetResult<K, V>(node: updated, added: subRes.added);
+			}
+		}
+
+		// Empty slot: insert inline leaf.
+		Int leafIdx = popcount(this.leafBitmap & mask);
+		MapEntry<K, V>[] nextLeaves = [];
+		Int li = 0;
+		Bool inserted = false;
+		for (MapEntry<K, V> e in this.leaves) {
+			if (li == leafIdx) {
+				nextLeaves = nextLeaves.append(newEntry);
+				inserted = true;
+			}
+			nextLeaves = nextLeaves.append(e);
+			li = li + 1;
+		}
+		if (!inserted) {
+			nextLeaves = nextLeaves.append(newEntry);
+		}
+		HamtNode<K, V> updated = HamtNode<K, V>(
+			leafBitmap: this.leafBitmap | bit,
+			childBitmap: this.childBitmap,
+			leaves: nextLeaves,
+			children: this.children,
+		);
+		return HamtSetResult<K, V>(node: updated, added: true);
+	}
+
+	pure HamtRemoveResult<K, V> removeAt(Int keyHash, Int shift, K key) {
+		if (shift >= 30) {
+			MapEntry<K, V>[] nextLeaves = [];
+			Bool removed = false;
+			for (MapEntry<K, V> e in this.leaves) {
+				if (e.key == key) {
+					removed = true;
+				} else {
+					nextLeaves = nextLeaves.append(e);
+				}
+			}
+			if (!removed) {
+				return HamtRemoveResult<K, V>(node: this, removed: false);
+			}
+			HamtNode<K, V> updated = HamtNode<K, V>(
+				leafBitmap: 0,
+				childBitmap: 0,
+				leaves: nextLeaves,
+				children: this.children,
+			);
+			return HamtRemoveResult<K, V>(node: updated, removed: true);
+		}
+
+		Int bit = 1 << ((keyHash >> shift) & 31);
+		Int mask = bit - 1;
+
+		if ((this.leafBitmap & bit) != 0) {
+			Int leafIdx = popcount(this.leafBitmap & mask);
+			MapEntry<K, V>? maybeExisting = this.leaves[leafIdx];
+			if (maybeExisting != null) {
+				if (maybeExisting.key == key) {
+					MapEntry<K, V>[] nextLeaves = [];
+					Int li = 0;
+					for (MapEntry<K, V> e in this.leaves) {
+						if (li != leafIdx) {
+							nextLeaves = nextLeaves.append(e);
+						}
+						li = li + 1;
+					}
+					HamtNode<K, V> updated = HamtNode<K, V>(
+						leafBitmap: this.leafBitmap ^ bit,
+						childBitmap: this.childBitmap,
+						leaves: nextLeaves,
+						children: this.children,
+					);
+					return HamtRemoveResult<K, V>(node: updated, removed: true);
+				}
+			}
+			return HamtRemoveResult<K, V>(node: this, removed: false);
+		}
+
+		if ((this.childBitmap & bit) != 0) {
+			Int childIdx = popcount(this.childBitmap & mask);
+			HamtNode<K, V>? maybeChild = this.children[childIdx];
+			if (maybeChild != null) {
+				HamtRemoveResult<K, V> subRes = maybeChild.removeAt(keyHash, shift + 5, key);
+				if (!subRes.removed) {
+					return HamtRemoveResult<K, V>(node: this, removed: false);
+				}
+				if (subRes.node.isEmpty()) {
+					HamtNode<K, V>[] nextChildren = [];
+					Int ci = 0;
+					for (HamtNode<K, V> c in this.children) {
+						if (ci != childIdx) {
+							nextChildren = nextChildren.append(c);
+						}
+						ci = ci + 1;
+					}
+					HamtNode<K, V> updated = HamtNode<K, V>(
+						leafBitmap: this.leafBitmap,
+						childBitmap: this.childBitmap ^ bit,
+						leaves: this.leaves,
+						children: nextChildren,
+					);
+					return HamtRemoveResult<K, V>(node: updated, removed: true);
+				}
+				HamtNode<K, V>[] nextChildren = [];
+				Int ci = 0;
+				for (HamtNode<K, V> c in this.children) {
+					if (ci == childIdx) {
+						nextChildren = nextChildren.append(subRes.node);
+					} else {
+						nextChildren = nextChildren.append(c);
+					}
+					ci = ci + 1;
+				}
+				HamtNode<K, V> updated = HamtNode<K, V>(
+					leafBitmap: this.leafBitmap,
+					childBitmap: this.childBitmap,
+					leaves: this.leaves,
+					children: nextChildren,
+				);
+				return HamtRemoveResult<K, V>(node: updated, removed: true);
+			}
+		}
+
+		return HamtRemoveResult<K, V>(node: this, removed: false);
+	}
+}
+
+export struct HamtSetResult<K, V> {
+	HamtNode<K, V> node;
+	Bool added;
+}
+
+export struct HamtRemoveResult<K, V> {
+	HamtNode<K, V> node;
+	Bool removed;
+}
+
+export struct Map<K, V> {
+	HamtNode<K, V> root;
+	Int count;
+
+	static pure Map<K, V> empty() {
+		return Map<K, V>(root: HamtNode<K, V>.empty(), count: 0);
+	}
+
+	static pure Map<K, V> fromEntries(MapEntry<K, V>[] entries) {
+		Map<K, V> out = Map<K, V>.empty();
+		for (MapEntry<K, V> e in entries) {
+			out = out.set(e.key, e.value);
+		}
+		return out;
+	}
+
+	pure MapEntry<K, V>[] toEntries() {
+		MapEntry<K, V>[] empty = [];
+		return this.root.collectEntries(empty);
+	}
 
 	pure V? operator [](K key) => this.get(key);
 
-	pure Int size() => this.entries.length;
+	pure Int size() => this.count;
 
-	pure Bool isEmpty() => this.entries.length == 0;
+	pure Bool isEmpty() => this.count == 0;
 
 	pure Bool has(K key) {
-		for (MapEntry<K, V> e in this.entries) {
-			if (e.key == key) {
-				return true;
+		Int keyHash = hash(key);
+		HamtNode<K, V> node = this.root;
+		Int shift = 0;
+		while (true) {
+			if (shift >= 30) {
+				for (MapEntry<K, V> e in node.leaves) {
+					if (e.key == key) {
+						return true;
+					}
+				}
+				return false;
+			}
+			Int bit = 1 << ((keyHash >> shift) & 31);
+			if ((node.leafBitmap & bit) != 0) {
+				Int idx = popcount(node.leafBitmap & (bit - 1));
+				MapEntry<K, V>? maybeEntry = node.leaves[idx];
+				if (maybeEntry != null) {
+					if (maybeEntry.key == key) {
+						return true;
+					}
+				}
+				return false;
+			}
+			if ((node.childBitmap & bit) != 0) {
+				Int idx = popcount(node.childBitmap & (bit - 1));
+				HamtNode<K, V>? maybeChild = node.children[idx];
+				if (maybeChild != null) {
+					node = maybeChild;
+					shift = shift + 5;
+				} else {
+					return false;
+				}
+			} else {
+				return false;
 			}
 		}
 		return false;
 	}
 
 	pure V? get(K key) {
-		for (MapEntry<K, V> e in this.entries) {
-			if (e.key == key) {
-				return e.value;
+		Int keyHash = hash(key);
+		HamtNode<K, V> node = this.root;
+		Int shift = 0;
+		while (true) {
+			if (shift >= 30) {
+				for (MapEntry<K, V> e in node.leaves) {
+					if (e.key == key) {
+						return e.value;
+					}
+				}
+				return null;
+			}
+			Int bit = 1 << ((keyHash >> shift) & 31);
+			if ((node.leafBitmap & bit) != 0) {
+				Int idx = popcount(node.leafBitmap & (bit - 1));
+				MapEntry<K, V>? maybeEntry = node.leaves[idx];
+				if (maybeEntry != null) {
+					if (maybeEntry.key == key) {
+						return maybeEntry.value;
+					}
+				}
+				return null;
+			}
+			if ((node.childBitmap & bit) != 0) {
+				Int idx = popcount(node.childBitmap & (bit - 1));
+				HamtNode<K, V>? maybeChild = node.children[idx];
+				if (maybeChild != null) {
+					node = maybeChild;
+					shift = shift + 5;
+				} else {
+					return null;
+				}
+			} else {
+				return null;
 			}
 		}
 		return null;
 	}
 
 	pure V getOr(K key, V fallback) {
-		for (MapEntry<K, V> e in this.entries) {
-			if (e.key == key) {
-				return e.value;
-			}
+		V? found = this.get(key);
+		if (found != null) {
+			return found;
 		}
 		return fallback;
 	}
 
 	pure Map<K, V> set(K key, V value) {
-		MapEntry<K, V>[] out = [];
-		Bool replaced = false;
-		MapEntry<K, V> entry = MapEntry<K, V>(key: key, value: value);
-		for (MapEntry<K, V> e in this.entries) {
-			if (e.key == key) {
-				out = out.append(entry);
-				replaced = true;
-			} else {
-				out = out.append(e);
-			}
+		HamtSetResult<K, V> res = this.root.setAt(hash(key), 0, key, value);
+		Int nextCount = this.count;
+		if (res.added) {
+			nextCount = nextCount + 1;
 		}
-		if (!replaced) {
-			out = out.append(entry);
-		}
-		return {
-			entries: out,
-		};
+		return Map<K, V>(root: res.node, count: nextCount);
 	}
 
 	pure Map<K, V> remove(K key) {
-		MapEntry<K, V>[] out = [];
-		for (MapEntry<K, V> e in this.entries) {
-			if (e.key != key) {
-				out = out.append(e);
-			}
+		HamtRemoveResult<K, V> res = this.root.removeAt(hash(key), 0, key);
+		if (!res.removed) {
+			return this;
 		}
-		return {
-			entries: out,
-		};
+		return Map<K, V>(root: res.node, count: this.count - 1);
 	}
 
 	pure K[] keys() {
-		K[] out = [];
-		for (MapEntry<K, V> e in this.entries) {
-			out = out.append(e.key);
-		}
-		return out;
+		K[] empty = [];
+		return this.root.collectKeys(empty);
 	}
 
 	pure V[] values() {
-		V[] out = [];
-		for (MapEntry<K, V> e in this.entries) {
-			out = out.append(e.value);
-		}
-		return out;
+		V[] empty = [];
+		return this.root.collectValues(empty);
 	}
 }

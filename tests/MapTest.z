@@ -1,0 +1,81 @@
+package std.tests;
+
+import std.collections.*;
+import testing.*;
+
+@Test
+Void test_map_basic_set_get_remove() {
+	Map<String, Int> m = Map<String, Int>.empty();
+	assert(m.isEmpty(), "empty map should be isEmpty");
+	assertEq<Int>(m.size(), 0, "empty map size should be 0");
+	assert(!m.has("a"), "empty map should not have 'a'");
+	assertEq<Int>(m.getOr("a", -1), -1, "getOr on missing key should return fallback");
+
+	Map<String, Int> m1 = m.set("alpha", 10);
+	Map<String, Int> m2 = m1.set("beta", 20);
+	Map<String, Int> m3 = m2.set("gamma", 30);
+
+	// Immutability check: earlier versions remain unchanged
+	assertEq<Int>(m.size(), 0, "m should still be empty");
+	assertEq<Int>(m1.size(), 1, "m1 should have size 1");
+	assert(!m1.has("beta"), "m1 should not have beta");
+	assertEq<Int>(m2.size(), 2, "m2 should have size 2");
+	assertEq<Int>(m3.size(), 3, "m3 should have size 3");
+
+	assertEq<Int>(m3.getOr("alpha", -1), 10, "alpha should be 10");
+	assertEq<Int>(m3.getOr("beta", -1), 20, "beta should be 20");
+	assertEq<Int>(m3.getOr("gamma", -1), 30, "gamma should be 30");
+
+	// Overwrite existing key
+	Map<String, Int> m4 = m3.set("beta", 99);
+	assertEq<Int>(m4.size(), 3, "overwrite should keep size 3");
+	assertEq<Int>(m4.getOr("beta", -1), 99, "m4 beta should be 99");
+	assertEq<Int>(m3.getOr("beta", -1), 20, "m3 beta should still be 20");
+
+	// Remove existing & missing keys
+	Map<String, Int> m5 = m4.remove("beta");
+	assertEq<Int>(m5.size(), 2, "remove should decrement size");
+	assert(!m5.has("beta"), "beta should be removed");
+	assert(m4.has("beta"), "m4 should still have beta");
+	Map<String, Int> m6 = m5.remove("does_not_exist");
+	assertEq<Int>(m6.size(), 2, "removing missing key should keep size 2");
+}
+
+@Test
+Void test_map_many_keys_and_collisions() {
+	// Insert 128 integer keys to exercise multi-level HAMT splitting and slot collisions
+	Map<Int, Int> m = Map<Int, Int>.empty();
+	Int i = 0;
+	while (i < 128) {
+		m = m.set(i, i * 10);
+		i = i + 1;
+	}
+	assertEq<Int>(m.size(), 128, "map should have 128 entries");
+
+	MapEntry<Int, Int>[] entries = m.toEntries();
+	assertEq<Int>(entries.length, 128, "toEntries should have 128 entries");
+
+	i = 0;
+	while (i < 128) {
+		assert(m.has(i), "map should have key");
+		assertEq<Int>(m.getOr(i, -1), i * 10, "value should match");
+		i = i + 1;
+	}
+
+	// Remove half the keys and verify the rest
+	i = 0;
+	while (i < 128) {
+		m = m.remove(i);
+		i = i + 2;
+	}
+	assertEq<Int>(m.size(), 64, "map should have 64 entries after removing evens");
+	i = 0;
+	while (i < 128) {
+		if (i % 2 == 0) {
+			assert(!m.has(i), "even key should be removed");
+		} else {
+			assertEq<Int>(m.getOr(i, -1), i * 10, "odd key should remain");
+		}
+		i = i + 1;
+	}
+}
