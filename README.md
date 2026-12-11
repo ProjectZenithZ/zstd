@@ -20,23 +20,23 @@ import std.math.clamp;
 Run `python3 benchmarks/harness.py` (powered by [`zbench`](https://github.com/ProjectZenithZ/zbench)) to refresh the table below automatically.
 
 <!-- BENCHMARKS:START -->
-_Last updated: 2026-12-11 20:29 UTC · Host: Darwin (arm64) · Median wall time (lower is better)_
+_Last updated: 2026-12-11 20:38 UTC · Host: Darwin (arm64) · Median wall time (lower is better)_
 
 #### Median Wall Time
 
 | Suite | c | rust | java | js | python | z-native | z-interp |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **map_ops** | 3.09 ms | 3.36 ms | — | 30.12 ms | 21.38 ms | 30.21 ms | 97.61 ms |
-| **math_ops** | 3.17 ms | 3.16 ms | — | 30.72 ms | 51.84 ms | 8.63 ms | 90.71 ms |
-| **string_ops** | 3.20 ms | 3.57 ms | — | 31.35 ms | 21.52 ms | 36.59 ms | 123.61 ms |
+| **map_ops** | 3.28 ms | 4.05 ms | — | 31.08 ms | 20.60 ms | 24.16 ms | 101.00 ms |
+| **math_ops** | 3.50 ms | 3.50 ms | — | 31.33 ms | 52.16 ms | 4.41 ms | 90.30 ms |
+| **string_ops** | 3.33 ms | 3.72 ms | — | 31.34 ms | 22.27 ms | 29.69 ms | 124.03 ms |
 
 #### Speed Relative to C (`-O3`)
 
 | Suite | c | rust | java | js | python | z-native | z-interp |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **map_ops** | 1.00× (baseline) | 1.09× slower | — | 9.76× slower | 6.93× slower | 9.79× slower | 31.63× slower |
-| **math_ops** | 1.00× (baseline) | 1.00× (~same) | — | 9.69× slower | 16.36× slower | 2.72× slower | 28.62× slower |
-| **string_ops** | 1.00× (baseline) | 1.12× slower | — | 9.81× slower | 6.73× slower | 11.44× slower | 38.66× slower |
+| **map_ops** | 1.00× (baseline) | 1.23× slower | — | 9.48× slower | 6.28× slower | 7.37× slower | 30.79× slower |
+| **math_ops** | 1.00× (baseline) | 1.00× (~same) | — | 8.95× slower | 14.91× slower | 1.26× slower | 25.81× slower |
+| **string_ops** | 1.00× (baseline) | 1.12× slower | — | 9.42× slower | 6.69× slower | 8.93× slower | 37.29× slower |
 
 ![Benchmark History](benchmarks/history.svg)
 <!-- BENCHMARKS:END -->
