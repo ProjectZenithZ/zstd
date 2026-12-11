@@ -24,24 +24,24 @@
 <text x="56" y="166.5" fill="#94A3B8" font-size="10" text-anchor="end">19ms</text>
 <line x1="64" y1="88.0" x2="724" y2="88.0" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"/>
 <text x="56" y="92.0" fill="#94A3B8" font-size="10" text-anchor="end">37ms</text>
-<line x1="64" y1="223.9" x2="724" y2="223.9" stroke="#60A5FA" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
-<text x="730" y="227.4" fill="#60A5FA" font-size="10" opacity="0.9">c 3.3ms</text>
-<line x1="64" y1="115.5" x2="724" y2="115.5" stroke="#FACC15" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
-<text x="730" y="119.0" fill="#FACC15" font-size="10" opacity="0.9">js 30.5ms</text>
-<line x1="64" y1="152.7" x2="724" y2="152.7" stroke="#34D399" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
-<text x="730" y="156.2" fill="#34D399" font-size="10" opacity="0.9">python 21.2ms</text>
+<line x1="64" y1="216.5" x2="724" y2="216.5" stroke="#60A5FA" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
+<text x="730" y="220.0" fill="#60A5FA" font-size="10" opacity="0.9">c 5.2ms</text>
+<line x1="64" y1="113.3" x2="724" y2="113.3" stroke="#FACC15" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
+<text x="730" y="116.8" fill="#FACC15" font-size="10" opacity="0.9">js 31.1ms</text>
+<line x1="64" y1="148.5" x2="724" y2="148.5" stroke="#34D399" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
+<text x="730" y="152.0" fill="#34D399" font-size="10" opacity="0.9">python 22.3ms</text>
 <text x="64.0" y="255" fill="#94A3B8" font-size="10" text-anchor="middle">cd5b422</text>
 <text x="229.0" y="255" fill="#94A3B8" font-size="10" text-anchor="middle">cd5b422</text>
 <text x="394.0" y="255" fill="#94A3B8" font-size="10" text-anchor="middle">4473d22</text>
 <text x="559.0" y="255" fill="#94A3B8" font-size="10" text-anchor="middle">e3aed0c</text>
-<text x="724.0" y="255" fill="#94A3B8" font-size="10" text-anchor="middle">2a465be</text>
-<polyline fill="none" stroke="#F43F5E" stroke-width="2.8" points="64.0,107.4 229.0,114.4 394.0,140.9 559.0,146.1 724.0,143.7"/>
+<text x="724.0" y="255" fill="#94A3B8" font-size="10" text-anchor="middle">2e9b207</text>
+<polyline fill="none" stroke="#F43F5E" stroke-width="2.8" points="64.0,107.4 229.0,114.4 394.0,140.9 559.0,146.1 724.0,137.3"/>
 <circle cx="64.0" cy="107.4" r="4.2" fill="#F43F5E"/>
 <circle cx="229.0" cy="114.4" r="4.2" fill="#F43F5E"/>
 <circle cx="394.0" cy="140.9" r="4.2" fill="#F43F5E"/>
 <circle cx="559.0" cy="146.1" r="4.2" fill="#F43F5E"/>
-<circle cx="724.0" cy="143.7" r="4.2" fill="#F43F5E"/>
-<text x="720.0" y="135.7" fill="#F43F5E" font-size="10" font-weight="700" text-anchor="end">z 23.5ms</text>
+<circle cx="724.0" cy="137.3" r="4.2" fill="#F43F5E"/>
+<text x="720.0" y="129.3" fill="#F43F5E" font-size="10" font-weight="700" text-anchor="end">z 25.1ms</text>
 <rect x="14" y="275" width="792" height="205" rx="8" fill="#1E293B"/>
 <text x="64" y="294" fill="#F1F5F9" font-size="13" font-weight="600">math_ops</text>
 <line x1="64" y1="452.0" x2="724" y2="452.0" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"/>
@@ -50,32 +50,34 @@
 <text x="56" y="381.5" fill="#94A3B8" font-size="10" text-anchor="end">30ms</text>
 <line x1="64" y1="303.0" x2="724" y2="303.0" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"/>
 <text x="56" y="307.0" fill="#94A3B8" font-size="10" text-anchor="end">60ms</text>
-<line x1="64" y1="444.0" x2="724" y2="444.0" stroke="#60A5FA" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
-<text x="730" y="447.5" fill="#60A5FA" font-size="10" opacity="0.9">c 3.2ms</text>
-<line x1="64" y1="375.2" x2="724" y2="375.2" stroke="#FACC15" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
-<text x="730" y="378.7" fill="#FACC15" font-size="10" opacity="0.9">js 31.1ms</text>
+<line x1="64" y1="438.5" x2="724" y2="438.5" stroke="#60A5FA" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
+<text x="730" y="442.0" fill="#60A5FA" font-size="10" opacity="0.9">c 5.4ms</text>
+<line x1="64" y1="370.3" x2="724" y2="370.3" stroke="#FACC15" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
+<text x="730" y="373.8" fill="#FACC15" font-size="10" opacity="0.9">js 32.8ms</text>
 <line x1="64" y1="322.4" x2="724" y2="322.4" stroke="#34D399" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
-<text x="730" y="325.9" fill="#34D399" font-size="10" opacity="0.9">python 52.4ms</text>
+<text x="730" y="325.9" fill="#34D399" font-size="10" opacity="0.9">python 52.0ms</text>
 <text x="64.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">7bc3cb6</text>
-<text x="184.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">cd5b422</text>
-<text x="304.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">7066d20</text>
-<text x="424.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">69df957</text>
-<text x="544.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">86989d6</text>
-<text x="664.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">a50530c</text>
-<polyline fill="none" stroke="#F43F5E" stroke-width="2.8" points="64.0,418.3 124.0,421.1 184.0,423.2 244.0,421.4 304.0,427.2 364.0,429.9 424.0,431.2 484.0,441.1 544.0,444.2 604.0,443.6 664.0,445.2 724.0,444.2"/>
-<circle cx="64.0" cy="418.3" r="4.2" fill="#F43F5E"/>
-<circle cx="124.0" cy="421.1" r="4.2" fill="#F43F5E"/>
-<circle cx="184.0" cy="423.2" r="4.2" fill="#F43F5E"/>
-<circle cx="244.0" cy="421.4" r="4.2" fill="#F43F5E"/>
-<circle cx="304.0" cy="427.2" r="4.2" fill="#F43F5E"/>
-<circle cx="364.0" cy="429.9" r="4.2" fill="#F43F5E"/>
-<circle cx="424.0" cy="431.2" r="4.2" fill="#F43F5E"/>
-<circle cx="484.0" cy="441.1" r="4.2" fill="#F43F5E"/>
-<circle cx="544.0" cy="444.2" r="4.2" fill="#F43F5E"/>
-<circle cx="604.0" cy="443.6" r="4.2" fill="#F43F5E"/>
-<circle cx="664.0" cy="445.2" r="4.2" fill="#F43F5E"/>
-<circle cx="724.0" cy="444.2" r="4.2" fill="#F43F5E"/>
-<text x="720.0" y="436.2" fill="#F43F5E" font-size="10" font-weight="700" text-anchor="end">z 3.2ms</text>
+<text x="174.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">cd5b422</text>
+<text x="284.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">7066d20</text>
+<text x="394.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">69df957</text>
+<text x="504.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">86989d6</text>
+<text x="614.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">a50530c</text>
+<text x="724.0" y="470" fill="#94A3B8" font-size="10" text-anchor="middle">2e9b207</text>
+<polyline fill="none" stroke="#F43F5E" stroke-width="2.8" points="64.0,418.0 119.0,420.8 174.0,423.0 229.0,421.2 284.0,427.0 339.0,429.8 394.0,431.0 449.0,441.0 504.0,444.1 559.0,443.6 614.0,445.2 669.0,444.1 724.0,422.7"/>
+<circle cx="64.0" cy="418.0" r="4.2" fill="#F43F5E"/>
+<circle cx="119.0" cy="420.8" r="4.2" fill="#F43F5E"/>
+<circle cx="174.0" cy="423.0" r="4.2" fill="#F43F5E"/>
+<circle cx="229.0" cy="421.2" r="4.2" fill="#F43F5E"/>
+<circle cx="284.0" cy="427.0" r="4.2" fill="#F43F5E"/>
+<circle cx="339.0" cy="429.8" r="4.2" fill="#F43F5E"/>
+<circle cx="394.0" cy="431.0" r="4.2" fill="#F43F5E"/>
+<circle cx="449.0" cy="441.0" r="4.2" fill="#F43F5E"/>
+<circle cx="504.0" cy="444.1" r="4.2" fill="#F43F5E"/>
+<circle cx="559.0" cy="443.6" r="4.2" fill="#F43F5E"/>
+<circle cx="614.0" cy="445.2" r="4.2" fill="#F43F5E"/>
+<circle cx="669.0" cy="444.1" r="4.2" fill="#F43F5E"/>
+<circle cx="724.0" cy="422.7" r="4.2" fill="#F43F5E"/>
+<text x="720.0" y="414.7" fill="#F43F5E" font-size="10" font-weight="700" text-anchor="end">z 11.8ms</text>
 <rect x="14" y="490" width="792" height="205" rx="8" fill="#1E293B"/>
 <text x="64" y="509" fill="#F1F5F9" font-size="13" font-weight="600">string_ops</text>
 <line x1="64" y1="667.0" x2="724" y2="667.0" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"/>
@@ -84,20 +86,22 @@
 <text x="56" y="596.5" fill="#94A3B8" font-size="10" text-anchor="end">22ms</text>
 <line x1="64" y1="518.0" x2="724" y2="518.0" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"/>
 <text x="56" y="522.0" fill="#94A3B8" font-size="10" text-anchor="end">44ms</text>
-<line x1="64" y1="656.5" x2="724" y2="656.5" stroke="#60A5FA" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
-<text x="730" y="660.0" fill="#60A5FA" font-size="10" opacity="0.9">c 3.1ms</text>
-<line x1="64" y1="562.7" x2="724" y2="562.7" stroke="#FACC15" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
-<text x="730" y="566.2" fill="#FACC15" font-size="10" opacity="0.9">js 30.9ms</text>
-<line x1="64" y1="599.5" x2="724" y2="599.5" stroke="#34D399" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
-<text x="730" y="603.0" fill="#34D399" font-size="10" opacity="0.9">python 20.0ms</text>
+<line x1="64" y1="647.1" x2="724" y2="647.1" stroke="#60A5FA" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
+<text x="730" y="650.6" fill="#60A5FA" font-size="10" opacity="0.9">c 5.9ms</text>
+<line x1="64" y1="559.9" x2="724" y2="559.9" stroke="#FACC15" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
+<text x="730" y="563.4" fill="#FACC15" font-size="10" opacity="0.9">js 31.8ms</text>
+<line x1="64" y1="584.5" x2="724" y2="584.5" stroke="#34D399" stroke-width="1.2" stroke-opacity="0.65" stroke-dasharray="4,3"/>
+<text x="730" y="588.0" fill="#34D399" font-size="10" opacity="0.9">python 24.5ms</text>
 <text x="64.0" y="685" fill="#94A3B8" font-size="10" text-anchor="middle">cd5b422</text>
-<text x="284.0" y="685" fill="#94A3B8" font-size="10" text-anchor="middle">4473d22</text>
-<text x="504.0" y="685" fill="#94A3B8" font-size="10" text-anchor="middle">a50530c</text>
-<text x="724.0" y="685" fill="#94A3B8" font-size="10" text-anchor="middle">2a465be</text>
-<polyline fill="none" stroke="#F43F5E" stroke-width="2.8" points="64.0,537.4 284.0,566.9 504.0,575.0 724.0,569.0"/>
+<text x="229.0" y="685" fill="#94A3B8" font-size="10" text-anchor="middle">4473d22</text>
+<text x="394.0" y="685" fill="#94A3B8" font-size="10" text-anchor="middle">a50530c</text>
+<text x="559.0" y="685" fill="#94A3B8" font-size="10" text-anchor="middle">2a465be</text>
+<text x="724.0" y="685" fill="#94A3B8" font-size="10" text-anchor="middle">2e9b207</text>
+<polyline fill="none" stroke="#F43F5E" stroke-width="2.8" points="64.0,537.4 229.0,566.9 394.0,575.0 559.0,569.0 724.0,563.6"/>
 <circle cx="64.0" cy="537.4" r="4.2" fill="#F43F5E"/>
-<circle cx="284.0" cy="566.9" r="4.2" fill="#F43F5E"/>
-<circle cx="504.0" cy="575.0" r="4.2" fill="#F43F5E"/>
-<circle cx="724.0" cy="569.0" r="4.2" fill="#F43F5E"/>
-<text x="720.0" y="561.0" fill="#F43F5E" font-size="10" font-weight="700" text-anchor="end">z 29.1ms</text>
+<circle cx="229.0" cy="566.9" r="4.2" fill="#F43F5E"/>
+<circle cx="394.0" cy="575.0" r="4.2" fill="#F43F5E"/>
+<circle cx="559.0" cy="569.0" r="4.2" fill="#F43F5E"/>
+<circle cx="724.0" cy="563.6" r="4.2" fill="#F43F5E"/>
+<text x="720.0" y="555.6" fill="#F43F5E" font-size="10" font-weight="700" text-anchor="end">z 30.7ms</text>
 </svg>
