@@ -1,0 +1,26 @@
+package std.tests;
+
+import std.math.*;
+import testing.*;
+
+@Test
+Void test_abs_int() {
+	assertEq<Int>(absInt(-42), 42, "absInt(-42) should be 42");
+	assertEq<Int>(absInt(0), 0, "absInt(0) should be 0");
+	assertEq<Int>(absInt(7), 7, "absInt(7) should be 7");
+}
+
+Void test_clamp_and_min_max() {
+	assertEq<Int>(clampInt(15, 0, 10), 10, "clampInt upper bound");
+	assertEq<Int>(clampInt(-5, 0, 10), 0, "clampInt lower bound");
+	assertEq<Int>(clampInt(5, 0, 10), 5, "clampInt in range");
+	assertEq<Int>(minInt(3, 9), 3, "minInt");
+	assertEq<Int>(maxInt(3, 9), 9, "maxInt");
+	assertNotEq<Int>(minInt(3, 9), 9, "minInt should not equal max");
+}
+
+@Test
+Void check_float_lerp() {
+	assert(lerp(0.0, 10.0, 0.5) == 5.0, "lerp midpoint should be 5.0");
+	assertEq<Float>(abs(-3.5), 3.5, "abs(-3.5) should be 3.5");
+}

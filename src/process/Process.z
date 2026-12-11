@@ -1,0 +1,17 @@
+package std.process;
+
+export effect ProcessExec = "process_exec";
+
+@library("z_std")
+export native Int gs_process_exec(String command, String cwd) effects(ProcessExec);
+
+@library("z_std")
+export native String gs_process_output(String command, String cwd) effects(ProcessExec);
+
+export struct Process {
+	static Int run(String command, String cwd = ".") effects(ProcessExec) =>
+		gs_process_exec(command, cwd);
+
+	static String capture(String command, String cwd = ".") effects(ProcessExec) =>
+		gs_process_output(command, cwd);
+}

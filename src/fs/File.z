@@ -1,0 +1,27 @@
+package std.fs;
+
+import std.prelude.Closeable;
+
+export struct File implements Closeable {
+	Int handle;
+	String path;
+	String mode;
+
+	static File open(String path, String mode = "r") effects(FsRead, FsWrite) => {
+		handle: gs_fs_open(path, mode),
+		path,
+		mode,
+	};
+
+	pure Bool isValid() => this.handle > 0;
+
+	String readAll() effects(FsRead) => gs_fs_read_all(this.handle);
+
+	String read(Int maxBytes) effects(FsRead) => gs_fs_read(this.handle, maxBytes);
+
+	Int write(String data) effects(FsWrite) => gs_fs_write(this.handle, data);
+
+	Bool flush() effects(FsWrite) => gs_fs_flush(this.handle);
+
+	Bool close() effects(FsRead, FsWrite) => gs_fs_close(this.handle);
+}

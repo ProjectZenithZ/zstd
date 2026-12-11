@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            target: aarch64-apple-darwin
+            name: macos-arm64
+          - os: macos-13
+            target: x86_64-apple-darwin
+            name: macos-x64
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            name: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+      - name: Build native FFI (${{ matrix.name }})
+        run: cargo build --release --target ${{ matrix.target }} --manifest-path native/Cargo.toml
+      - name: Package zstd tarball
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          STAGE="dist/std"
+          mkdir -p "${STAGE}/native/lib"
+          cp z-package.json "${STAGE}/"
+          cp -R src "${STAGE}/"
+          cp native/target/${{ matrix.target }}/release/libz_std.* "${STAGE}/native/lib/"
+          ARCHIVE="zstd-${TAG}-${{ matrix.name }}.tar.gz"
+          tar -czf "${ARCHIVE}" -C dist std
+          shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zstd-${{ matrix.name }}
+          path: |
+            zstd-*.tar.gz
+            zstd-*.tar.gz.sha256
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          gh release create "${TAG}" dist/* \
+            --title "zstd ${TAG}" \
+            --generate-notes

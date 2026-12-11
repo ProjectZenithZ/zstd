@@ -1,0 +1,82 @@
+package std.collections;
+
+export struct Set<T> {
+	T[] items;
+
+	static pure Set<T> empty() {
+		T[] empty = [];
+		return Set<T>(items: empty);
+	}
+
+	pure T[] toArray() => this.items;
+
+	pure Int size() => this.items.length;
+
+	pure Bool isEmpty() => this.items.length == 0;
+
+	pure Bool contains(T item) {
+		for (T x in this.items) {
+			if (x == item) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	pure Set<T> add(T item) {
+		if (this.contains(item)) {
+			return this;
+		}
+		return {
+			items: this.items.append(item),
+		};
+	}
+
+	pure Set<T> remove(T item) {
+		T[] out = [];
+		for (T x in this.items) {
+			if (x != item) {
+				out = out.append(x);
+			}
+		}
+		return {
+			items: out,
+		};
+	}
+
+	pure Set<T> union(Set<T> other) {
+		Set<T> out = this;
+		for (T x in other.items) {
+			out = out.add(x);
+		}
+		return out;
+	}
+
+	pure Set<T> intersect(Set<T> other) {
+		T[] out = [];
+		for (T x in this.items) {
+			if (other.contains(x)) {
+				out = out.append(x);
+			}
+		}
+		return {
+			items: out,
+		};
+	}
+
+	pure Set<T> difference(Set<T> other) {
+		T[] out = [];
+		for (T x in this.items) {
+			if (!other.contains(x)) {
+				out = out.append(x);
+			}
+		}
+		return {
+			items: out,
+		};
+	}
+
+	pure Set<T> operator +(Set<T> other) => this.union(other);
+
+	pure Set<T> operator -(Set<T> other) => this.difference(other);
+}

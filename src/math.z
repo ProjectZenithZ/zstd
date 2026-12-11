@@ -1,0 +1,90 @@
+package std.math;
+
+@library("m")
+export native Float sin(Float x);
+
+@library("m")
+export native Float cos(Float x);
+
+@library("m")
+export native Float sqrt(Float x);
+
+export final Float PI = 3.141592653589793;
+export final Float TAU = 6.283185307179586;
+export final Float E = 2.718281828459045;
+
+export pure Float abs(Float x) {
+	if (x < 0.0) {
+		return -x;
+	}
+	return x;
+}
+
+export pure Int absInt(Int x) {
+	if (x < 0) {
+		return -x;
+	}
+	return x;
+}
+
+export pure Float min(Float a, Float b) {
+	if (a < b) {
+		return a;
+	}
+	return b;
+}
+
+export pure Float max(Float a, Float b) {
+	if (a > b) {
+		return a;
+	}
+	return b;
+}
+
+export pure Int minInt(Int a, Int b) {
+	if (a < b) {
+		return a;
+	}
+	return b;
+}
+
+export pure Int maxInt(Int a, Int b) {
+	if (a > b) {
+		return a;
+	}
+	return b;
+}
+
+export pure Float clamp(Float x, Float lo, Float hi) {
+	if (x < lo) {
+		return lo;
+	}
+	if (x > hi) {
+		return hi;
+	}
+	return x;
+}
+
+export pure Int clampInt(Int x, Int lo, Int hi) {
+	if (x < lo) {
+		return lo;
+	}
+	if (x > hi) {
+		return hi;
+	}
+	return x;
+}
+
+export pure Float lerp(Float a, Float b, Float t) {
+	return a + (b - a) * t;
+}
+
+export pure Float sign(Float x) {
+	if (x > 0.0) {
+		return 1.0;
+	}
+	if (x < 0.0) {
+		return -1.0;
+	}
+	return 0.0;
+}

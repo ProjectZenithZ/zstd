@@ -1,0 +1,13 @@
+package std.strings;
+
+export String concat(String left, String right) {
+	return left + right;
+}
+
+@library("z_std")
+@symbol("gs_str_format_integer")
+export native String formatInteger(Float value);
+
+@library("z_std")
+@symbol("gs_str_hash_fnv1a")
+export native Float hashFNV1a(String value);

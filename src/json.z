@@ -1,0 +1,13 @@
+package std.json;
+
+@library("z_std")
+@symbol("gs_json_stringify")
+export native String stringify<T>(T value);
+
+@library("z_std")
+@symbol("gs_json_stringify_pretty")
+export native String stringifyPretty<T>(T value);
+
+@library("z_std")
+@symbol("gs_json_parse")
+export native T? parse<T>(String text);

@@ -1,0 +1,93 @@
+package std.collections;
+
+export struct Map<K, V> {
+	MapEntry<K, V>[] entries;
+
+	static pure Map<K, V> empty() {
+		MapEntry<K, V>[] empty = [];
+		return Map<K, V>(entries: empty);
+	}
+
+	pure MapEntry<K, V>[] toEntries() => this.entries;
+
+	pure V? operator [](K key) => this.get(key);
+
+	pure Int size() => this.entries.length;
+
+	pure Bool isEmpty() => this.entries.length == 0;
+
+	pure Bool has(K key) {
+		for (MapEntry<K, V> e in this.entries) {
+			if (e.key == key) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	pure V? get(K key) {
+		for (MapEntry<K, V> e in this.entries) {
+			if (e.key == key) {
+				return e.value;
+			}
+		}
+		return null;
+	}
+
+	pure V getOr(K key, V fallback) {
+		for (MapEntry<K, V> e in this.entries) {
+			if (e.key == key) {
+				return e.value;
+			}
+		}
+		return fallback;
+	}
+
+	pure Map<K, V> set(K key, V value) {
+		MapEntry<K, V>[] out = [];
+		Bool replaced = false;
+		MapEntry<K, V> entry = MapEntry<K, V>(key: key, value: value);
+		for (MapEntry<K, V> e in this.entries) {
+			if (e.key == key) {
+				out = out.append(entry);
+				replaced = true;
+			} else {
+				out = out.append(e);
+			}
+		}
+		if (!replaced) {
+			out = out.append(entry);
+		}
+		return {
+			entries: out,
+		};
+	}
+
+	pure Map<K, V> remove(K key) {
+		MapEntry<K, V>[] out = [];
+		for (MapEntry<K, V> e in this.entries) {
+			if (e.key != key) {
+				out = out.append(e);
+			}
+		}
+		return {
+			entries: out,
+		};
+	}
+
+	pure K[] keys() {
+		K[] out = [];
+		for (MapEntry<K, V> e in this.entries) {
+			out = out.append(e.key);
+		}
+		return out;
+	}
+
+	pure V[] values() {
+		V[] out = [];
+		for (MapEntry<K, V> e in this.entries) {
+			out = out.append(e.value);
+		}
+		return out;
+	}
+}

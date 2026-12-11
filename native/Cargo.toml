@@ -1,0 +1,10 @@
+[package]
+name = "z-std-native"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "z_std"
+crate-type = ["cdylib"]
+
+[dependencies]

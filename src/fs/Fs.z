@@ -1,0 +1,58 @@
+package std.fs;
+
+export effect FsRead = "fs_read";
+export effect FsWrite = "fs_write";
+
+@library("z_std")
+native Int gs_fs_open(String path, String mode) effects(FsRead, FsWrite);
+
+@library("z_std")
+native String gs_fs_read_all(Int handle) effects(FsRead);
+
+@library("z_std")
+native String gs_fs_read(Int handle, Int maxBytes) effects(FsRead);
+
+@library("z_std")
+native Int gs_fs_write(Int handle, String data) effects(FsWrite);
+
+@library("z_std")
+native Bool gs_fs_flush(Int handle) effects(FsWrite);
+
+@library("z_std")
+native Bool gs_fs_close(Int handle) effects(FsRead, FsWrite);
+
+@library("z_std")
+export native Bool gs_fs_exists(String path) effects(FsRead);
+
+@library("z_std")
+export native Bool gs_fs_remove(String path) effects(FsWrite);
+
+@library("z_std")
+export native Bool gs_fs_rename(String from, String to) effects(FsWrite);
+
+@library("z_std")
+export native Int gs_fs_mtime(String path) effects(FsRead);
+
+@library("z_std")
+export native Bool gs_fs_is_dir(String path) effects(FsRead);
+
+@library("z_std")
+export native String gs_fs_list_dir(String path) effects(FsRead);
+
+export Int mtime(String path) effects(FsRead) => gs_fs_mtime(path);
+
+export Bool isDir(String path) effects(FsRead) => gs_fs_is_dir(path);
+
+export String listDir(String path) effects(FsRead) => gs_fs_list_dir(path);
+
+export String readText(String path) effects(FsRead, FsWrite) {
+	File f = File.open(path, "r");
+	return f.readAll();
+}
+
+export Bool writeText(String path, String content) effects(FsRead, FsWrite) {
+	File f = File.open(path, "w");
+	f.write(content);
+	f.flush();
+	return f.close();
+}

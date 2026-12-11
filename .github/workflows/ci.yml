@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            platform: macos-arm64
+          - os: ubuntu-latest
+            platform: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+      - name: Build native FFI library
+        run: cargo build --release --manifest-path native/Cargo.toml
+      - name: Install z CLI from ProjectZenithZ/zlang
+        env:
+          GH_TOKEN: ${{ secrets.Z_RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$HOME/.zenith/bin"
+          gh release download --repo ProjectZenithZ/zlang --pattern "z-*-${{ matrix.platform }}.tar.gz" --dir /tmp/z-dl
+          tar -xzf /tmp/z-dl/z-*-${{ matrix.platform }}.tar.gz -C "$HOME/.zenith/bin"
+          chmod +x "$HOME/.zenith/bin/z"
+          echo "$HOME/.zenith/bin" >> "$GITHUB_PATH"
+      - name: Parse std package
+        run: z parse src

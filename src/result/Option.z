@@ -1,0 +1,6 @@
+package std.result;
+
+export enum Option<T> {
+	Some(T value),
+	None
+}

@@ -1,0 +1,6 @@
+package std.collections;
+
+export struct MapEntry<K, V> {
+	K key;
+	V value;
+}

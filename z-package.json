@@ -1,0 +1,19 @@
+{
+  "name": "std",
+  "version": "0.1.0",
+  "src": "src",
+  "tests": "tests",
+  "nativeLibs": {
+    "z_std": "native/target/release/libz_std.dylib"
+  },
+  "commands": {
+    "build": {
+      "description": "Build z-std-native Rust library",
+      "exec": "cargo build --release --manifest-path native/Cargo.toml"
+    },
+    "parse": {
+      "description": "Parse all std Zenith sources",
+      "exec": "z parse src"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+package std.arrays;
+
+export pure B[] map<A, B>(A[] items, (A) -> B fn) {
+	B[] out = [];
+	for (A item in items) {
+		out = out.append(fn(item));
+	}
+	return out;
+}
+
+export pure T[] filter<T>(T[] items, (T) -> Bool pred) {
+	T[] out = [];
+	for (T item in items) {
+		if (pred(item)) {
+			out = out.append(item);
+		}
+	}
+	return out;
+}
+
+export pure A reduce<T, A>(T[] items, A init, (A, T) -> A fn) {
+	A acc = init;
+	for (T item in items) {
+		acc = fn(acc, item);
+	}
+	return acc;
+}
+
+export pure T? find<T>(T[] items, (T) -> Bool pred) {
+	for (T item in items) {
+		if (pred(item)) {
+			return item;
+		}
+	}
+	return null;
+}
+
+export pure Bool any<T>(T[] items, (T) -> Bool pred) {
+	for (T item in items) {
+		if (pred(item)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+export pure Bool all<T>(T[] items, (T) -> Bool pred) {
+	for (T item in items) {
+		if (!pred(item)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+export pure Bool contains<T>(T[] items, T target) {
+	for (T item in items) {
+		if (item == target) {
+			return true;
+		}
+	}
+	return false;
+}
