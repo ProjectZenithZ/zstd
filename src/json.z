@@ -11,3 +11,14 @@ export native String stringifyPretty<T>(T value);
 @library("z_std")
 @symbol("gs_json_parse")
 export native T? parse<T>(String text);
+
+export struct JsonMapper {
+	Bool pretty = false;
+	Bool ignoreUnknown = true;
+	Bool includeNulls = true;
+	String namingStrategy = "identity";
+
+	static pure JsonMapper default() => JsonMapper();
+	static pure JsonMapper prettyPrinter() => JsonMapper(pretty: true);
+	static pure JsonMapper snakeCase() => JsonMapper(namingStrategy: "snake_case");
+}
