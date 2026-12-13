@@ -12,6 +12,10 @@ export native String stringifyPretty<T>(T value);
 @symbol("gs_json_parse")
 export native T? parse<T>(String text);
 
+export struct RawJson {
+	String json;
+}
+
 export struct JsonMapper {
 	Bool pretty = false;
 	Bool ignoreUnknown = true;
