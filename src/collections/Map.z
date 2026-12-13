@@ -100,7 +100,8 @@ export struct HamtNode<K, V> {
 				// Slot collision at this level: push both entries into a new child node.
 				HamtNode<K, V> sub = HamtNode<K, V>.empty();
 				HamtSetResult<K, V> r1 = sub.setAt(hash(maybeExisting.key), shift + 5, maybeExisting.key, maybeExisting.value);
-				HamtSetResult<K, V> r2 = r1.node.setAt(keyHash, shift + 5, key, value);
+				HamtNode<K, V> r1Node = r1.node;
+				HamtSetResult<K, V> r2 = r1Node.setAt(keyHash, shift + 5, key, value);
 
 				MapEntry<K, V>[] nextLeaves = [];
 				Int li = 0;
@@ -238,7 +239,8 @@ export struct HamtNode<K, V> {
 				if (!subRes.removed) {
 					return HamtRemoveResult<K, V>(node: this, removed: false);
 				}
-				if (subRes.node.isEmpty()) {
+				HamtNode<K, V> subNode = subRes.node;
+				if (subNode.isEmpty()) {
 					HamtNode<K, V>[] nextChildren = [];
 					Int ci = 0;
 					for (HamtNode<K, V> c in this.children) {
@@ -307,7 +309,8 @@ export struct Map<K, V> {
 
 	pure MapEntry<K, V>[] toEntries() {
 		MapEntry<K, V>[] empty = [];
-		return this.root.collectEntries(empty);
+		HamtNode<K, V> r = this.root;
+		return r.collectEntries(empty);
 	}
 
 	pure V? operator [](K key) => this.get(key);
@@ -405,7 +408,8 @@ export struct Map<K, V> {
 	}
 
 	pure Map<K, V> set(K key, V value) {
-		HamtSetResult<K, V> res = this.root.setAt(hash(key), 0, key, value);
+		HamtNode<K, V> r = this.root;
+		HamtSetResult<K, V> res = r.setAt(hash(key), 0, key, value);
 		Int nextCount = this.count;
 		if (res.added) {
 			nextCount = nextCount + 1;
@@ -414,7 +418,8 @@ export struct Map<K, V> {
 	}
 
 	pure Map<K, V> remove(K key) {
-		HamtRemoveResult<K, V> res = this.root.removeAt(hash(key), 0, key);
+		HamtNode<K, V> r = this.root;
+		HamtRemoveResult<K, V> res = r.removeAt(hash(key), 0, key);
 		if (!res.removed) {
 			return this;
 		}
@@ -423,11 +428,13 @@ export struct Map<K, V> {
 
 	pure K[] keys() {
 		K[] empty = [];
-		return this.root.collectKeys(empty);
+		HamtNode<K, V> r = this.root;
+		return r.collectKeys(empty);
 	}
 
 	pure V[] values() {
 		V[] empty = [];
-		return this.root.collectValues(empty);
+		HamtNode<K, V> r = this.root;
+		return r.collectValues(empty);
 	}
 }
