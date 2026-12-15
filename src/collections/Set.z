@@ -1,6 +1,6 @@
 package std.collections;
 
-export struct Set<T> {
+export struct Set<T> implements Iterable<T> {
 	T[] items;
 
 	static pure Set<T> empty() {
@@ -9,6 +9,8 @@ export struct Set<T> {
 	}
 
 	pure T[] toArray() => this.items;
+
+	pure T[] values() => this.items;
 
 	pure Int size() => this.items.length;
 

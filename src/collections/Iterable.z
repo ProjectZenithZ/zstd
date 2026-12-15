@@ -1,0 +1,58 @@
+package std.collections;
+
+export interface Iterable<T> {
+	pure T[] values();
+
+	pure Int count((T) -> Bool predicate) {
+		Int n = 0;
+		for (T val in this.values()) {
+			if (predicate(val)) {
+				n = n + 1;
+			}
+		}
+		return n;
+	}
+
+	pure Bool any((T) -> Bool predicate) {
+		for (T val in this.values()) {
+			if (predicate(val)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	pure Bool all((T) -> Bool predicate) {
+		for (T val in this.values()) {
+			if (!predicate(val)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	pure T? find((T) -> Bool predicate) {
+		for (T val in this.values()) {
+			if (predicate(val)) {
+				return val;
+			}
+		}
+		return null;
+	}
+
+	pure Int sumInt((T) -> Int fn) {
+		Int acc = 0;
+		for (T val in this.values()) {
+			acc = acc + fn(val);
+		}
+		return acc;
+	}
+
+	pure Float sumFloat((T) -> Float fn) {
+		Float acc = 0.0;
+		for (T val in this.values()) {
+			acc = acc + fn(val);
+		}
+		return acc;
+	}
+}
