@@ -1,0 +1,31 @@
+package std.buffers;
+
+export struct Uint32Buffer {
+	ByteBuffer data;
+
+	static pure Uint32Buffer create(Int cap = 16) => Uint32Buffer(
+		data: __buf_new(cap * 4),
+	);
+
+	pure Int len() => __buf_len(this.data) >> 2;
+
+	pure Uint32Buffer push(Int v) => Uint32Buffer(
+		data: __buf_push_u32(this.data, v),
+	);
+
+	pure Uint32Buffer push3(Int a, Int b, Int c) => Uint32Buffer(
+		data: __buf_push_u32x3(this.data, a, b, c),
+	);
+
+	pure Int get(Int i) => __buf_get_u32(this.data, i * 4);
+
+	pure Uint32Buffer set(Int i, Int v) => Uint32Buffer(
+		data: __buf_set_u32(this.data, i * 4, v),
+	);
+
+	pure Uint32Buffer clear() => Uint32Buffer(
+		data: __buf_clear(this.data),
+	);
+
+	pure ByteBuffer asBytes() => this.data;
+}

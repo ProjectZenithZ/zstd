@@ -1,0 +1,31 @@
+package std.buffers;
+
+export pure ByteBuffer create(Int cap = 64) => __buf_new(cap);
+
+export pure Int len(ByteBuffer buf) => __buf_len(buf);
+
+export pure ByteBuffer pushU8(ByteBuffer buf, Int v) => __buf_push_u8(buf, v);
+
+export pure ByteBuffer pushU32(ByteBuffer buf, Int v) => __buf_push_u32(buf, v);
+
+export pure ByteBuffer pushF32(ByteBuffer buf, Float v) => __buf_push_f32(buf, v);
+
+export pure ByteBuffer pushF32x3(ByteBuffer buf, Float x, Float y, Float z) =>
+	__buf_push_f32x3(buf, x, y, z);
+
+export pure ByteBuffer pushU32x3(ByteBuffer buf, Int a, Int b, Int c) =>
+	__buf_push_u32x3(buf, a, b, c);
+
+export pure Int getU8(ByteBuffer buf, Int byteOffset) => __buf_get_u8(buf, byteOffset);
+
+export pure Int getU32(ByteBuffer buf, Int byteOffset) => __buf_get_u32(buf, byteOffset);
+
+export pure Float getF32(ByteBuffer buf, Int byteOffset) => __buf_get_f32(buf, byteOffset);
+
+export pure ByteBuffer setF32(ByteBuffer buf, Int byteOffset, Float v) =>
+	__buf_set_f32(buf, byteOffset, v);
+
+export pure ByteBuffer setU32(ByteBuffer buf, Int byteOffset, Int v) =>
+	__buf_set_u32(buf, byteOffset, v);
+
+export pure ByteBuffer clear(ByteBuffer buf) => __buf_clear(buf);
