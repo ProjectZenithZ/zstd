@@ -257,16 +257,8 @@ export struct HamtNode<K, V> {
 					);
 					return HamtRemoveResult<K, V>(node: updated, removed: true);
 				}
-				HamtNode<K, V>[] nextChildren = [];
-				Int ci = 0;
-				for (HamtNode<K, V> c in this.children) {
-					if (ci == childIdx) {
-						nextChildren = nextChildren.append(subRes.node);
-					} else {
-						nextChildren = nextChildren.append(c);
-					}
-					ci = ci + 1;
-				}
+				HamtNode<K, V>[] nextChildren = this.children;
+				nextChildren.set(childIdx, subRes.node);
 				HamtNode<K, V> updated = HamtNode<K, V>(
 					leafBitmap: this.leafBitmap,
 					childBitmap: this.childBitmap,
@@ -309,6 +301,9 @@ export struct Map<K, V> {
 
 	pure MapEntry<K, V>[] toEntries() {
 		MapEntry<K, V>[] empty = [];
+		if (this.count == 0) {
+			return empty;
+		}
 		HamtNode<K, V> r = this.root;
 		return r.collectEntries(empty);
 	}
@@ -320,6 +315,9 @@ export struct Map<K, V> {
 	pure Bool isEmpty() => this.count == 0;
 
 	pure Bool has(K key) {
+		if (this.count == 0) {
+			return false;
+		}
 		Int keyHash = hash(key);
 		HamtNode<K, V> node = this.root;
 		Int shift = 0;
@@ -360,6 +358,9 @@ export struct Map<K, V> {
 	}
 
 	pure V? get(K key) {
+		if (this.count == 0) {
+			return null;
+		}
 		Int keyHash = hash(key);
 		HamtNode<K, V> node = this.root;
 		Int shift = 0;
@@ -418,6 +419,9 @@ export struct Map<K, V> {
 	}
 
 	pure Map<K, V> remove(K key) {
+		if (this.count == 0) {
+			return this;
+		}
 		HamtNode<K, V> r = this.root;
 		HamtRemoveResult<K, V> res = r.removeAt(hash(key), 0, key);
 		if (!res.removed) {
@@ -428,12 +432,18 @@ export struct Map<K, V> {
 
 	pure K[] keys() {
 		K[] empty = [];
+		if (this.count == 0) {
+			return empty;
+		}
 		HamtNode<K, V> r = this.root;
 		return r.collectKeys(empty);
 	}
 
 	pure V[] values() {
 		V[] empty = [];
+		if (this.count == 0) {
+			return empty;
+		}
 		HamtNode<K, V> r = this.root;
 		return r.collectValues(empty);
 	}
