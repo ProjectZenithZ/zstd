@@ -144,6 +144,13 @@ export struct Vec3 {
 		}
 		return this.scale(1.0 / len);
 	}
+	pure Vec3 operator +(Vec3 other) => this.add(other);
+	pure Vec3 operator *(Float s) => this.scale(s);
+	pure Float dist2XZ(Vec3 other) {
+		Float dx = this.x - other.x;
+		Float dz = this.z - other.z;
+		return dx * dx + dz * dz;
+	}
 }
 
 @NoHeap
@@ -155,6 +162,7 @@ export struct Vec4 {
 	Float w;
 
 	static pure Vec4 zero() => Vec4(x: 0.0, y: 0.0, z: 0.0, w: 0.0);
+	static pure Vec4 identity() => Vec4(x: 0.0, y: 0.0, z: 0.0, w: 1.0);
 
 	pure Vec4 add(Vec4 other) => Vec4(x: this.x + other.x, y: this.y + other.y, z: this.z + other.z, w: this.w + other.w);
 	pure Vec4 sub(Vec4 other) => Vec4(x: this.x - other.x, y: this.y - other.y, z: this.z - other.z, w: this.w - other.w);
