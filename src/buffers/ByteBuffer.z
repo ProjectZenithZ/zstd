@@ -3,6 +3,7 @@ package std.buffers;
 export pure ByteBuffer create(Int cap = 64) => __buf_new(cap);
 
 export pure Int len(ByteBuffer buf) => __buf_len(buf);
+export pure Int ptr(ByteBuffer buf) => __buf_ptr(buf);
 
 export pure ByteBuffer pushU8(ByteBuffer buf, Int v) => __buf_push_u8(buf, v);
 
