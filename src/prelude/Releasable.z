@@ -1,0 +1,5 @@
+package std.prelude;
+
+export interface Releasable {
+	Void release();
+}
