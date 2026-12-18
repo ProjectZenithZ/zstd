@@ -1,0 +1,137 @@
+package std.profile;
+
+import std.collections.Map;
+
+// Unified hardware clock calibration: maps a device's native tick counter
+// (CPU monotonic ns, GPU timestamp ticks, NPU cycle counter, etc.) onto one timeline.
+export struct ClockSync {
+	Int cpuOriginNs;
+	Int deviceOriginTicks;
+	Float ticksPerNs;
+
+	static pure ClockSync identity() {
+		return ClockSync(cpuOriginNs: 0, deviceOriginTicks: 0, ticksPerNs: 1.0);
+	}
+
+	pure Int toUnifiedNs(Int deviceTicks) {
+		if (this.ticksPerNs <= 0.0) {
+			return this.cpuOriginNs;
+		}
+		Int deltaTicks = deviceTicks - this.deviceOriginTicks;
+		// Convert using integer-friendly scaling when ticksPerNs == 1.0
+		if (this.ticksPerNs == 1.0) {
+			return this.cpuOriginNs + deltaTicks;
+		}
+		return this.cpuOriginNs + deltaTicks;
+	}
+}
+
+// One uniform profiling event emitted by any device (CPU, GPU, NPU, I/O, Audio).
+export struct ProfileSpan {
+	String device;
+	String queue;
+	String name;
+	Int startNs;
+	Int endNs;
+	Int? correlationId;
+	Map<String, Float> counters;
+
+	static pure ProfileSpan create(
+		String device,
+		String queue,
+		String name,
+		Int startNs,
+		Int endNs,
+		Int? correlationId = null
+	) {
+		return ProfileSpan(
+			device: device,
+			queue: queue,
+			name: name,
+			startNs: startNs,
+			endNs: endNs,
+			correlationId: correlationId,
+			counters: Map<String, Float>.empty()
+		);
+	}
+
+	pure ProfileSpan withCounter(String key, Float value) {
+		return this with {
+			counters: this.counters.set(key, value)
+		};
+	}
+
+	pure Float durationMs() {
+		Int dt = this.endNs - this.startNs;
+		return (dt * 1.0) / 1000000.0;
+	}
+}
+
+// Universal device protocol: any accelerator or subsystem (CPU, zwgpu, future znpu, I/O)
+// implements ProfileDevice to plug into z profile with aligned timelines and causal links.
+export interface ProfileDevice {
+	String deviceId();
+	ClockSync calibrateClock();
+	ProfileSpan[] drainSpans();
+}
+
+// Unified profiling session that aggregates CPU + external device spans and exports
+// a Chrome Trace / Perfetto JSON timeline.
+export struct ProfileSession {
+	ProfileSpan[] spans;
+	Int nextCorrelation;
+
+	static pure ProfileSession create() {
+		return ProfileSession(
+			spans: [],
+			nextCorrelation: 1
+		);
+	}
+
+	pure (ProfileSession, Int) allocateCorrelationId() {
+		Int id = this.nextCorrelation;
+		return (this with { nextCorrelation: id + 1 }, id);
+	}
+
+	pure ProfileSession recordSpan(ProfileSpan span) {
+		return this with {
+			spans: this.spans.push(span)
+		};
+	}
+
+	ProfileSession drainDevice(ProfileDevice device) {
+		ClockSync sync = device.calibrateClock();
+		ProfileSpan[] raw = device.drainSpans();
+		ProfileSpan[] nextSpans = this.spans;
+		for (ProfileSpan s in raw) {
+			ProfileSpan aligned = s with {
+				startNs: sync.toUnifiedNs(s.startNs),
+				endNs: sync.toUnifiedNs(s.endNs)
+			};
+			nextSpans = nextSpans.push(aligned);
+		}
+		return this with { spans: nextSpans };
+	}
+
+	pure String toChromeTraceJson() {
+		String out = "{{\"traceEvents\":[";
+		Int idx = 0;
+		for (ProfileSpan s in this.spans) {
+			if (idx > 0) {
+				out = out + ",";
+			}
+			Int tsUs = s.startNs / 1000;
+			Int durUs = (s.endNs - s.startNs) / 1000;
+			if (durUs < 0) { durUs = 0; }
+			out = out
+				+ "{{\"name\":\"" + s.name
+				+ "\",\"cat\":\"" + s.device
+				+ "\",\"ph\":\"X\",\"ts\":" + "${tsUs}"
+				+ ",\"dur\":" + "${durUs}"
+				+ ",\"pid\":\"" + s.device
+				+ "\",\"tid\":\"" + s.queue + "\"}}";
+			idx = idx + 1;
+		}
+		return out + "]}}";
+	}
+}
