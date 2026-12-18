@@ -120,9 +120,9 @@ export struct ProfileSession {
 			if (idx > 0) {
 				out = out + ",";
 			}
-			Int tsUs = s.startNs / 1000;
-			Int durUs = (s.endNs - s.startNs) / 1000;
-			if (durUs < 0) { durUs = 0; }
+			Float tsUs = (s.startNs * 1.0) / 1000.0;
+			Float durUs = ((s.endNs - s.startNs) * 1.0) / 1000.0;
+			if (durUs < 0.0) { durUs = 0.0; }
 			out = out
 				+ "{{\"name\":\"" + s.name
 				+ "\",\"cat\":\"" + s.device
