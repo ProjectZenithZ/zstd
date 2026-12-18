@@ -91,6 +91,18 @@ export pure Float sign(Float x) {
 
 @NoHeap
 @FixedLayout
+export struct Vec2i {
+	Int x;
+	Int y;
+
+	static pure Vec2i zero() => Vec2i(x: 0, y: 0);
+
+	pure Vec2i add(Vec2i other) => Vec2i(x: this.x + other.x, y: this.y + other.y);
+	pure Vec2i sub(Vec2i other) => Vec2i(x: this.x - other.x, y: this.y - other.y);
+}
+
+@NoHeap
+@FixedLayout
 export struct Vec2 {
 	Float x;
 	Float y;
