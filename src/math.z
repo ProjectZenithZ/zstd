@@ -88,3 +88,87 @@ export pure Float sign(Float x) {
 	}
 	return 0.0;
 }
+
+@NoHeap
+@FixedLayout
+export struct Vec2 {
+	Float x;
+	Float y;
+
+	static pure Vec2 zero() => Vec2(x: 0.0, y: 0.0);
+
+	pure Vec2 add(Vec2 other) => Vec2(x: this.x + other.x, y: this.y + other.y);
+	pure Vec2 sub(Vec2 other) => Vec2(x: this.x - other.x, y: this.y - other.y);
+	pure Vec2 scale(Float s) => Vec2(x: this.x * s, y: this.y * s);
+	pure Float dot(Vec2 other) => this.x * other.x + this.y * other.y;
+	pure Float lengthSq() => this.x * this.x + this.y * this.y;
+	pure Float length() => sqrt(this.lengthSq());
+}
+
+@NoHeap
+@FixedLayout
+export struct Vec3 {
+	Float x;
+	Float y;
+	Float z;
+
+	static pure Vec3 zero() => Vec3(x: 0.0, y: 0.0, z: 0.0);
+
+	pure Vec3 add(Vec3 other) => Vec3(x: this.x + other.x, y: this.y + other.y, z: this.z + other.z);
+	pure Vec3 sub(Vec3 other) => Vec3(x: this.x - other.x, y: this.y - other.y, z: this.z - other.z);
+	pure Vec3 scale(Float s) => Vec3(x: this.x * s, y: this.y * s, z: this.z * s);
+	pure Float dot(Vec3 other) => this.x * other.x + this.y * other.y + this.z * other.z;
+	pure Vec3 cross(Vec3 other) => Vec3(
+		x: this.y * other.z - this.z * other.y,
+		y: this.z * other.x - this.x * other.z,
+		z: this.x * other.y - this.y * other.x,
+	);
+	pure Float lengthSq() => this.x * this.x + this.y * this.y + this.z * this.z;
+	pure Float length() => sqrt(this.lengthSq());
+	pure Vec3 normalize() {
+		Float len = this.length();
+		if (len <= 0.000001) {
+			return Vec3.zero();
+		}
+		return this.scale(1.0 / len);
+	}
+}
+
+@NoHeap
+@FixedLayout
+export struct Vec4 {
+	Float x;
+	Float y;
+	Float z;
+	Float w;
+
+	static pure Vec4 zero() => Vec4(x: 0.0, y: 0.0, z: 0.0, w: 0.0);
+
+	pure Vec4 add(Vec4 other) => Vec4(x: this.x + other.x, y: this.y + other.y, z: this.z + other.z, w: this.w + other.w);
+	pure Vec4 sub(Vec4 other) => Vec4(x: this.x - other.x, y: this.y - other.y, z: this.z - other.z, w: this.w - other.w);
+	pure Vec4 scale(Float s) => Vec4(x: this.x * s, y: this.y * s, z: this.z * s, w: this.w * s);
+	pure Float dot(Vec4 other) => this.x * other.x + this.y * other.y + this.z * other.z + this.w * other.w;
+}
+
+@NoHeap
+@FixedLayout
+export struct Mat4 {
+	Vec4 c0;
+	Vec4 c1;
+	Vec4 c2;
+	Vec4 c3;
+
+	static pure Mat4 identity() => Mat4(
+		c0: Vec4(x: 1.0, y: 0.0, z: 0.0, w: 0.0),
+		c1: Vec4(x: 0.0, y: 1.0, z: 0.0, w: 0.0),
+		c2: Vec4(x: 0.0, y: 0.0, z: 1.0, w: 0.0),
+		c3: Vec4(x: 0.0, y: 0.0, z: 0.0, w: 1.0),
+	);
+
+	pure Vec4 mulVec4(Vec4 v) => Vec4(
+		x: this.c0.x * v.x + this.c1.x * v.y + this.c2.x * v.z + this.c3.x * v.w,
+		y: this.c0.y * v.x + this.c1.y * v.y + this.c2.y * v.z + this.c3.y * v.w,
+		z: this.c0.z * v.x + this.c1.z * v.y + this.c2.z * v.z + this.c3.z * v.w,
+		w: this.c0.w * v.x + this.c1.w * v.y + this.c2.w * v.z + this.c3.w * v.w,
+	);
+}
