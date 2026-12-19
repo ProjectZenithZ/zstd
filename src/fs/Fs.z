@@ -16,6 +16,12 @@ native String gs_fs_read(Int handle, Int maxBytes) effects(FsRead);
 native Int gs_fs_write(Int handle, String data) effects(FsWrite);
 
 @library("z_std")
+native Int gs_fs_read_bytes(Int handle, Int bufPtr, Int maxBytes) effects(FsRead);
+
+@library("z_std")
+native Int gs_fs_write_bytes(Int handle, Int bufPtr, Int len) effects(FsWrite);
+
+@library("z_std")
 native Bool gs_fs_flush(Int handle) effects(FsWrite);
 
 @library("z_std")

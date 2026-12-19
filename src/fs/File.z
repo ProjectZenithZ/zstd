@@ -21,6 +21,10 @@ export struct File implements Closeable {
 
 	Int write(String data) effects(FsWrite) => gs_fs_write(this.handle, data);
 
+	Int readBytes(Int bufPtr, Int maxBytes) effects(FsRead) => gs_fs_read_bytes(this.handle, bufPtr, maxBytes);
+
+	Int writeBytes(Int bufPtr, Int len) effects(FsWrite) => gs_fs_write_bytes(this.handle, bufPtr, len);
+
 	Bool flush() effects(FsWrite) => gs_fs_flush(this.handle);
 
 	Bool close() effects(FsRead, FsWrite) => gs_fs_close(this.handle);

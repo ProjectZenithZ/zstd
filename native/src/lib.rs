@@ -105,6 +105,32 @@ pub unsafe extern "C" fn gs_fs_write(handle: i64, data: *const c_char) -> i64 {
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn gs_fs_read_bytes(handle: i64, buf_ptr: i64, max_bytes: i64) -> i64 {
+    if buf_ptr == 0 || max_bytes <= 0 {
+        return 0;
+    }
+    let mut tbl = table().lock().unwrap();
+    let Some(file) = tbl.handles.get_mut(&handle) else {
+        return -1;
+    };
+    let slice = std::slice::from_raw_parts_mut(buf_ptr as *mut u8, max_bytes as usize);
+    file.read(slice).map(|n| n as i64).unwrap_or(-1)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn gs_fs_write_bytes(handle: i64, buf_ptr: i64, len: i64) -> i64 {
+    if buf_ptr == 0 || len <= 0 {
+        return 0;
+    }
+    let mut tbl = table().lock().unwrap();
+    let Some(file) = tbl.handles.get_mut(&handle) else {
+        return -1;
+    };
+    let slice = std::slice::from_raw_parts(buf_ptr as *const u8, len as usize);
+    file.write(slice).map(|n| n as i64).unwrap_or(-1)
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn gs_fs_flush(handle: i64) -> bool {
     let mut tbl = table().lock().unwrap();
     let Some(file) = tbl.handles.get_mut(&handle) else {
