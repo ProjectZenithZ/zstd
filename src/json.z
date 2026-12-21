@@ -12,6 +12,10 @@ export native String stringifyPretty<T>(T value);
 @symbol("gs_json_parse")
 export native T? parse<T>(String text);
 
+@library("z_std")
+@symbol("gs_zson_eval_file")
+export native String evalZsonFile(String path, String paramsJson);
+
 export struct RawJson {
 	String json;
 }
