@@ -1,0 +1,35 @@
+package std.control;
+
+/// Execute `body` when `cond` is false, otherwise execute `alt` if provided.
+export control unless (lazy Bool cond) { block body }
+    [else { block alt }]
+{
+    if (!cond) {
+        body;
+    } else {
+        alt;
+    }
+}
+
+/// Execute `body` when `cond` is true.
+export control when (lazy Bool cond) { block body } {
+    if (cond) {
+        body;
+    }
+}
+
+/// Repeat `body` exactly `count` times. `break` and `continue` target this loop.
+export control repeat (Int count) { block body } {
+    Int _i = 0;
+    loop (_i < count) {
+        _i = _i + 1;
+        body;
+    }
+}
+
+/// Repeat `body` until `cond` becomes true. `break` and `continue` target this loop.
+export control until (lazy Bool cond) { block body } {
+    loop (!cond) {
+        body;
+    }
+}
