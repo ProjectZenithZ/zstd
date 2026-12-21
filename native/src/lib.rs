@@ -42,28 +42,6 @@ pub unsafe extern "C" fn gs_str_free(ptr: *mut c_char) {
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn gs_zson_eval_file(
-    path: *const c_char,
-    params_json: *const c_char,
-) -> *mut c_char {
-    let path_str = cstr_to_str(path);
-    let params_str = cstr_to_str(params_json);
-    let mut overrides = std::collections::BTreeMap::new();
-    if !params_str.trim().is_empty() {
-        if let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(params_str) {
-            for (k, v) in map {
-                overrides.insert(k, v);
-            }
-        }
-    }
-    let opts = z_compiler::zson::ZsonEvalOptions::default();
-    match z_compiler::zson::eval_zson_file(Path::new(path_str), &overrides, &opts) {
-        Ok(val) => into_cstr(serde_json::to_string(&val).unwrap_or_default()),
-        Err(_) => into_cstr(String::new()),
-    }
-}
-
-#[no_mangle]
 pub unsafe extern "C" fn gs_fs_open(path: *const c_char, mode: *const c_char) -> i64 {
     let path = cstr_to_str(path);
     let mode = cstr_to_str(mode);
