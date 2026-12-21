@@ -3,9 +3,13 @@
 **zstd** (`z:zstd`) is the standard library for the **Z** programming language.
 
 ## Modules
-- `std.math` — Numeric helpers (`clamp`, `min`, `max`, `abs`, interpolation, vector utilities)
-- `std.collections` — Pure functional collection utilities
+- `std.control` — Auto-imported hygienic control-flow constructs (`unless ... else`, `when`, `repeat`, `until`) built on Z's `control` + `loop` primitives
+- `std.math` — Numeric helpers (`clamp`, `min`, `max`, `abs`, interpolation, `@NoHeap @FixedLayout` `Vec2`, `Vec2i`, `Vec3`, `Vec4`, `Mat4`)
+- `std.buffers` — Zero-copy native FFI buffers (`ByteBuffer`, `Float32Buffer`, `Uint32Buffer`)
+- `std.collections` — Pure functional collection utilities (`Map`, `Set`, `Iterable<T>`)
+- `std.json` — `RawJson` and JSON helpers
 - `std.string` — String manipulation and formatting helpers
+- `std.prelude` — Core lifecycle interfaces (`Releasable`, `Closeable`)
 
 ## Usage
 Add `"z:zstd": "0.1.0"` to `dependencies` in `z-package.json` and import symbols directly:
