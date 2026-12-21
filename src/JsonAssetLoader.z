@@ -1,0 +1,124 @@
+package std.JsonAssetLoader;
+
+pure Bool isValidIdent(String s) {
+	return /^[A-Za-z_][A-Za-z0-9_]*$/.test(s);
+}
+
+// Converts JSON text into a Z struct/array/primitive literal by unquoting
+// valid identifier object keys ("foo": -> foo:).
+pure String jsonToZLiteral(String raw) {
+	let chars = /[\s\S]/g.findAll(raw);
+	Int n = chars.length;
+	String out = "";
+	Int i = 0;
+	while (i < n) {
+		String ch = chars[i] ?? "";
+		if (ch == "\"") {
+			Int start = i + 1;
+			Int j = start;
+			String inner = "";
+			String rawStr = "\"";
+			while (j < n) {
+				String cj = chars[j] ?? "";
+				if (cj == "\\") {
+					String next = chars[j + 1] ?? "";
+					inner = inner + cj + next;
+					rawStr = rawStr + cj + next;
+					j = j + 2;
+				} else if (cj == "\"") {
+					rawStr = rawStr + "\"";
+					break;
+				} else {
+					inner = inner + cj;
+					rawStr = rawStr + cj;
+					j = j + 1;
+				}
+			}
+			Int after = j + 1;
+			Int k = after;
+			while (k < n) {
+				String ck = chars[k] ?? "";
+				if (ck == " " || ck == "\t" || ck == "\n" || ck == "\r") {
+					k = k + 1;
+				} else {
+					break;
+				}
+			}
+			Bool isKey = k < n && (chars[k] ?? "") == ":";
+			if (isKey && isValidIdent(inner)) {
+				out = out + inner;
+			} else {
+				out = out + rawStr;
+			}
+			i = after;
+		} else {
+			out = out + ch;
+			i = i + 1;
+		}
+	}
+	return out;
+}
+
+pure String escapeZString(String s) {
+	let chars = /[\s\S]/g.findAll(s);
+	String out = "";
+	for (Int i = 0; i < chars.length; i = i + 1) {
+		String ch = chars[i] ?? "";
+		if (ch == "\\") {
+			out = out + "\\\\";
+		} else if (ch == "\"") {
+			out = out + "\\\"";
+		} else {
+			out = out + ch;
+		}
+	}
+	return out;
+}
+
+export pure (String, String, String) loadJsonAsset(
+	String filePath,
+	String content,
+	String bindingName,
+	String targetType,
+	Bool isDynamic,
+) {
+	String ty = targetType;
+	Bool isNullable = /\?$/.test(ty);
+	String baseType = /\?$/.replace(ty, "");
+	String escapedPath = escapeZString(filePath);
+
+	if (isDynamic) {
+		String openB = "{{";
+		String closeB = "}";
+		if (isNullable) {
+			String code = "import " + openB + " FsRead, FsWrite, gs_fs_exists, readText " + closeB + " from std.fs;\n"
+				+ "import " + openB + " parse " + closeB + " from std.json;\n"
+				+ ty + " " + bindingName + "() effects(FsRead, FsWrite) " + openB + "\n"
+				+ "\tif (!gs_fs_exists(\"" + escapedPath + "\")) " + openB + " return null; " + closeB + "\n"
+				+ "\treturn parse<" + baseType + ">(readText(\"" + escapedPath + "\"));\n"
+				+ closeB + "\n";
+			return (code, "", "");
+		}
+		String code = "import " + openB + " FsRead, FsWrite, gs_fs_exists, readText " + closeB + " from std.fs;\n"
+			+ "import " + openB + " parse " + closeB + " from std.json;\n"
+			+ baseType + " " + bindingName + "() effects(FsRead, FsWrite) " + openB + "\n"
+			+ "\tif (!gs_fs_exists(\"" + escapedPath + "\")) " + openB + " abort(\"Failed to load dynamic data import: " + escapedPath + "\"); " + closeB + "\n"
+			+ "\t" + baseType + "? parsed = parse<" + baseType + ">(readText(\"" + escapedPath + "\"));\n"
+			+ "\tif (parsed == null) " + openB + " abort(\"Failed to parse dynamic JSON import: " + escapedPath + "\"); " + closeB + "\n"
+			+ "\treturn parsed;\n"
+			+ closeB + "\n";
+		return (code, "", "");
+	}
+
+	String trimmed = /^\s+|\s+$/g.replace(content, "");
+	if (trimmed == "") {
+		if (isNullable) {
+			return ("final " + ty + " " + bindingName + " = null;\n", "", "");
+		}
+		return ("__invalid_empty_json_import__;", "", "");
+	}
+
+	String lit = jsonToZLiteral(trimmed);
+	String decl = "final " + ty + " " + bindingName + " = " + lit + ";\n";
+	return (decl, "", "");
+}

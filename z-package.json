@@ -6,6 +6,13 @@
   "nativeLibs": {
     "z_std": "native/target/release/libz_std.dylib"
   },
+  "assetLoaders": [
+    {
+      "ext": ".json",
+      "entry": "src/JsonAssetLoader.z",
+      "fn": "loadJsonAsset"
+    }
+  ],
   "commands": {
     "build": {
       "description": "Build z-std-native Rust library",
