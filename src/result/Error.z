@@ -1,0 +1,6 @@
+package std.result;
+
+export struct Error {
+	String message;
+	Error? cause = null;
+}
