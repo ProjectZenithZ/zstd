@@ -1,0 +1,55 @@
+package std.PropertiesAssetLoader;
+
+pure String escapeZString(String s) {
+	let chars = /[\s\S]/g.findAll(s);
+	String out = "";
+	for (Int i = 0; i < chars.length; i = i + 1) {
+		String ch = chars[i] ?? "";
+		if (ch == "\\") {
+			out = out + "\\\\";
+		} else if (ch == "\"") {
+			out = out + "\\\"";
+		} else if (ch == "\n") {
+			out = out + "\\n";
+		} else if (ch == "\r") {
+			out = out + "\\r";
+		} else if (ch == "\t") {
+			out = out + "\\t";
+		} else {
+			out = out + ch;
+		}
+	}
+	return out;
+}
+
+export pure (String, String, String) loadPropertiesAsset(
+	String filePath,
+	String content,
+	String bindingName,
+	String targetType,
+	Bool isDynamic,
+) {
+	String escapedPath = escapeZString(filePath);
+	String escapedContent = escapeZString(content);
+	String openB = "{{";
+	String closeB = "}";
+
+	if (isDynamic) {
+		// Runtime dynamic import: overlays disk file (if present) on top of the bundled binary defaults.
+		String code = "import " + openB + " FsRead, FsWrite, gs_fs_exists, readText " + closeB + " from std.fs;\n"
+			+ "import " + openB + " Properties " + closeB + " from std.properties;\n"
+			+ "Properties " + bindingName + "() effects(FsRead, FsWrite) " + openB + "\n"
+			+ "\tProperties bundled = Properties.parse(\"" + escapedContent + "\");\n"
+			+ "\tif (gs_fs_exists(\"" + escapedPath + "\")) " + openB + "\n"
+			+ "\t\treturn bundled.merge(Properties.parse(readText(\"" + escapedPath + "\")));\n"
+			+ "\t" + closeB + "\n"
+			+ "\treturn bundled;\n"
+			+ closeB + "\n";
+		return (code, "", "");
+	}
+
+	// Static data import: bundles the .properties content directly into the compiled binary.
+	String code = "import " + openB + " Properties " + closeB + " from std.properties;\n"
+		+ "final Properties " + bindingName + " = Properties.parse(\"" + escapedContent + "\");\n";
+	return (code, "", "");
+}

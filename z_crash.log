@@ -1,0 +1,15 @@
+
+=== z-exe fatal signal SIGABRT (6) ===
+0   std                                 0x0000000104464e9c hs2_signal_handler + 452
+1   libsystem_platform.dylib            0x000000018252d744 _sigtramp + 56
+2   libsystem_pthread.dylib             0x00000001825238d8 pthread_kill + 296
+3   libclang_rt.tsan_osx_dynamic.dylib  0x0000000104c71bbc wrap_pthread_kill + 324
+4   libsystem_c.dylib                   0x0000000182429978 abort + 148
+5   libclang_rt.tsan_osx_dynamic.dylib  0x0000000104c51dd8 _ZN11__sanitizer6AtexitEPFvvE + 0
+6   libclang_rt.tsan_osx_dynamic.dylib  0x0000000104c513d0 _ZN11__sanitizer3DieEv + 108
+7   libclang_rt.tsan_osx_dynamic.dylib  0x0000000104c929b0 __tsan_testonly_barrier_init + 0
+8   libsystem_c.dylib                   0x00000001823d87dc __cxa_finalize_ranges + 416
+9   libsystem_c.dylib                   0x00000001823d85dc exit + 44
+10  libdyld.dylib                       0x00000001821202e4 _ZNK5dyld416LibSystemHelpers6getenvEPKc + 0
+11  dyld                                0x00000001821585f0 _ZNK5dyld423LibSystemHelpersWrapper4exitEi + 164
+12  dyld                                0x0000000182158514 start + 7040

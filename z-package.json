@@ -11,6 +11,11 @@
       "ext": ".json",
       "entry": "src/JsonAssetLoader.z",
       "fn": "loadJsonAsset"
+    },
+    {
+      "ext": ".properties",
+      "entry": "src/PropertiesAssetLoader.z",
+      "fn": "loadPropertiesAsset"
     }
   ],
   "commands": {

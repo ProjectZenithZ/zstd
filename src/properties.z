@@ -1,0 +1,146 @@
+package std.properties;
+
+export immutable struct PropertyEntry {
+	String key;
+	String value;
+}
+
+pure String sliceChars(String[] chars, Int start, Int end) {
+	String out = "";
+	for (Int i = start; i < end; i = i + 1) {
+		out = out + (chars[i] ?? "");
+	}
+	return out;
+}
+
+export immutable struct Properties {
+	PropertyEntry[] items;
+
+	static pure Properties empty() {
+		PropertyEntry[] emptyItems = [];
+		return Properties(items: emptyItems);
+	}
+
+	static pure String trim(String s) {
+		let chars = /[\s\S]/g.findAll(s);
+		Int n = chars.length;
+		Int start = 0;
+		while (start < n) {
+			String ch = chars[start] ?? "";
+			if (ch == " " || ch == "\t" || ch == "\r" || ch == "\n") {
+				start = start + 1;
+			} else {
+				break;
+			}
+		}
+		Int end = n;
+		while (end > start) {
+			String ch = chars[end - 1] ?? "";
+			if (ch == " " || ch == "\t" || ch == "\r" || ch == "\n") {
+				end = end - 1;
+			} else {
+				break;
+			}
+		}
+		return sliceChars(chars, start, end);
+	}
+
+	/// Parse standard `.properties` format (`key=value`, `key: value`, `#` / `!` comments).
+	static pure Properties parse(String text) {
+		let chars = /[\s\S]/g.findAll(text);
+		Int n = chars.length;
+		PropertyEntry[] out = [];
+		Int lineStart = 0;
+		for (Int i = 0; i <= n; i = i + 1) {
+			Bool atEnd = i == n;
+			Bool isNl = !atEnd && (chars[i] ?? "") == "\n";
+			if (atEnd || isNl) {
+				String line = Properties.trim(sliceChars(chars, lineStart, i));
+				lineStart = i + 1;
+				let lChars = /[\s\S]/g.findAll(line);
+				if (lChars.length == 0) {
+					continue;
+				}
+				String first = lChars[0] ?? "";
+				if (first == "#" || first == "!") {
+					continue;
+				}
+				Int sep = -1;
+				for (Int j = 0; j < lChars.length; j = j + 1) {
+					String c = lChars[j] ?? "";
+					if (c == "=" || c == ":") {
+						sep = j;
+						break;
+					}
+				}
+				if (sep > 0) {
+					String k = Properties.trim(sliceChars(lChars, 0, sep));
+					String v = Properties.trim(sliceChars(lChars, sep + 1, lChars.length));
+					if (k != "") {
+						out = out.append(PropertyEntry(key: k, value: v));
+					}
+				}
+			}
+		}
+		return Properties(items: out);
+	}
+
+	pure String? get(String key) {
+		String? found = null;
+		for (PropertyEntry e in this.items) {
+			if (e.key == key) {
+				found = e.value;
+			}
+		}
+		return found;
+	}
+
+	pure String getOr(String key, String fallback) => this.get(key) ?? fallback;
+
+	pure Bool getBool(String key, Bool fallback) {
+		String v = this.get(key) ?? return fallback;
+		if (v == "true" || v == "1" || v == "yes") {
+			return true;
+		}
+		if (v == "false" || v == "0" || v == "no") {
+			return false;
+		}
+		return fallback;
+	}
+
+	pure Int getInt(String key, Int fallback) {
+		String raw = this.get(key) ?? return fallback;
+		let chars = /[\s\S]/g.findAll(raw);
+		if (chars.length == 0) {
+			return fallback;
+		}
+		Int val = 0;
+		for (String ch in chars) {
+			Int d = -1;
+			if (ch == "0") { d = 0; }
+			else if (ch == "1") { d = 1; }
+			else if (ch == "2") { d = 2; }
+			else if (ch == "3") { d = 3; }
+			else if (ch == "4") { d = 4; }
+			else if (ch == "5") { d = 5; }
+			else if (ch == "6") { d = 6; }
+			else if (ch == "7") { d = 7; }
+			else if (ch == "8") { d = 8; }
+			else if (ch == "9") { d = 9; }
+			if (d < 0) {
+				return fallback;
+			}
+			val = val * 10 + d;
+		}
+		return val;
+	}
+
+	/// Overlay `other` on top of `this` (later entries win, ideal for profile or disk overrides).
+	pure Properties merge(Properties other) {
+		PropertyEntry[] combined = this.items;
+		for (PropertyEntry e in other.items) {
+			combined = combined.append(e);
+		}
+		return Properties(items: combined);
+	}
+}
