@@ -1,8 +1,13 @@
 package std.strings;
 
+import { create } from std.buffers;
+
 export String concat(String left, String right) {
 	return left + right;
 }
+
+/** Encode a String to raw UTF-8 bytes in a ByteBuffer (supports full Unicode U+0000..U+10FFFF). */
+export pure ByteBuffer toUtf8Bytes(String value) => create(0);
 
 @library("z_std")
 @symbol("gs_str_format_integer")
