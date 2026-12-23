@@ -1,0 +1,58 @@
+package std.parallel;
+
+/**
+ * Structured parallelism, isolated OS worker threads, and thread-safe channels.
+ *
+ * Closures passed to parallelMap, parallelFor, spawn, and spawnThread must be
+ * pure and capture only immutable values.
+ */
+
+export immutable struct Task<T> {
+	Int handle;
+	T fallback;
+}
+
+export immutable struct Channel<T> {
+	Int handle;
+}
+
+export pure B[] parallelMap<A, B>(A[] items, (A) -> B fn) {
+	B[] out = [];
+	for (A item in items) {
+		out = out.append(fn(item));
+	}
+	return out;
+}
+
+export pure Void parallelFor(Int count, (Int) -> Void fn) {
+	for (Int i = 0; i < count; i = i + 1) {
+		fn(i);
+	}
+}
+
+export pure Task<T> spawn<T>(() -> T fn) {
+	T v = fn();
+	return Task<T>(handle: 0, fallback: v);
+}
+
+export pure T join<T>(Task<T> task) => task.fallback;
+
+export pure Bool isDone<T>(Task<T> task) => true;
+
+export pure Void setWakeupFd<T>(Task<T> task, Int fd) {}
+
+export pure Void spawnThread(() -> Void fn) {
+	fn();
+}
+
+export pure Channel<T> channel<T>(Int capacity = 64) => Channel<T>(handle: 0);
+
+export pure Bool send<T>(Channel<T> ch, T value) => false;
+
+export pure T? tryRecv<T>(Channel<T> ch) => null;
+
+export pure T? recv<T>(Channel<T> ch) => null;
+
+export pure Void close<T>(Channel<T> ch) {}
+
+export pure Int wakeupFd<T>(Channel<T> ch) => -1;

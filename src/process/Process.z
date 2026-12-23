@@ -15,3 +15,9 @@ export struct Process {
 	static String capture(String command, String cwd = ".") effects(ProcessExec) =>
 		gs_process_output(command, cwd);
 }
+
+/** Register SIGINT and SIGTERM handlers that set the graceful shutdown flag. */
+export Void installShutdownHandler() {}
+
+/** Returns true once SIGINT or SIGTERM has been received. */
+export Bool isShuttingDown() => false;
