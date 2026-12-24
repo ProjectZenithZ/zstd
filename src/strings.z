@@ -34,6 +34,61 @@ export pure Bool equalsIgnoreCase(String left, String right) {
 	return toLowerCase(left) == toLowerCase(right);
 }
 
+/** Fast native substring search (returns first index or -1 if not found). */
+export pure Int indexOf(String haystack, String needle) {
+	String[] hc = /[\s\S]/g.findAll(haystack);
+	String[] nc = /[\s\S]/g.findAll(needle);
+	Int hn = hc.length;
+	Int nn = nc.length;
+	if (nn == 0) { return 0; }
+	if (nn > hn) { return -1; }
+	for (Int i = 0; i <= hn - nn; i = i + 1) {
+		Bool ok = true;
+		for (Int j = 0; j < nn; j = j + 1) {
+			if ((hc[i + j] ?? "") != (nc[j] ?? "")) {
+				ok = false;
+				break;
+			}
+		}
+		if (ok) { return i; }
+	}
+	return -1;
+}
+
+/** Fast native string split by literal delimiter. */
+export pure String[] split(String value, String delimiter) {
+	String[] vc = /[\s\S]/g.findAll(value);
+	String[] dc = /[\s\S]/g.findAll(delimiter);
+	Int vn = vc.length;
+	Int dn = dc.length;
+	if (dn == 0) { return vc; }
+	String[] out = [];
+	String cur = "";
+	Int i = 0;
+	while (i < vn) {
+		Bool matched = false;
+		if (i + dn <= vn) {
+			matched = true;
+			for (Int j = 0; j < dn; j = j + 1) {
+				if ((vc[i + j] ?? "") != (dc[j] ?? "")) {
+					matched = false;
+					break;
+				}
+			}
+		}
+		if (matched) {
+			out = out.append(cur);
+			cur = "";
+			i = i + dn;
+		} else {
+			cur = cur + (vc[i] ?? "");
+			i = i + 1;
+		}
+	}
+	out = out.append(cur);
+	return out;
+}
+
 @library("z_std")
 @symbol("gs_str_format_integer")
 export native String formatInteger(Float value);
