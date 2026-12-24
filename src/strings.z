@@ -10,10 +10,29 @@ export String concat(String left, String right) {
 export pure ByteBuffer toUtf8Bytes(String value) => create(0);
 
 /** Fast native ASCII lowercase (zero allocation if already lowercase). */
-export pure String toLowerCase(String value) => value;
+export pure String toLowerCase(String value) {
+	String[] chars = /[\s\S]/g.findAll(value);
+	String out = "";
+	for (String ch in chars) {
+		String c = switch (ch) {
+			case "A" -> "a"; case "B" -> "b"; case "C" -> "c"; case "D" -> "d";
+			case "E" -> "e"; case "F" -> "f"; case "G" -> "g"; case "H" -> "h";
+			case "I" -> "i"; case "J" -> "j"; case "K" -> "k"; case "L" -> "l";
+			case "M" -> "m"; case "N" -> "n"; case "O" -> "o"; case "P" -> "p";
+			case "Q" -> "q"; case "R" -> "r"; case "S" -> "s"; case "T" -> "t";
+			case "U" -> "u"; case "V" -> "v"; case "W" -> "w"; case "X" -> "x";
+			case "Y" -> "y"; case "Z" -> "z";
+			default -> ch;
+		};
+		out = out + c;
+	}
+	return out;
+}
 
 /** Fast native zero-allocation ASCII case-insensitive string equality. */
-export pure Bool equalsIgnoreCase(String left, String right) => left == right;
+export pure Bool equalsIgnoreCase(String left, String right) {
+	return toLowerCase(left) == toLowerCase(right);
+}
 
 @library("z_std")
 @symbol("gs_str_format_integer")
