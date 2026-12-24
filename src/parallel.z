@@ -41,7 +41,7 @@ export pure Bool isDone<T>(Task<T> task) => true;
 
 export pure Void setWakeupFd<T>(Task<T> task, Int fd) {}
 
-export pure Void spawnThread(() -> Void fn) {
+export Void spawnThread(() -> Void fn) {
 	fn();
 }
 
