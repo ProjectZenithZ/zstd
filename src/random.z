@@ -1,0 +1,6 @@
+package std.random;
+
+import { create } from std.buffers;
+
+/** Generate cryptographically secure random bytes (arc4random_buf / getentropy). */
+export ByteBuffer randomBytes(Int count) => create(count);

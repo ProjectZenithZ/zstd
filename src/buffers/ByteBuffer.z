@@ -30,3 +30,27 @@ export pure ByteBuffer setU32(ByteBuffer buf, Int byteOffset, Int v) =>
 	__buf_set_u32(buf, byteOffset, v);
 
 export pure ByteBuffer clear(ByteBuffer buf) => __buf_clear(buf);
+
+/** Fast native memchr scan for a byte value starting at `from` (returns index or -1). */
+export pure Int indexOfByte(ByteBuffer buf, Int byteVal, Int from = 0) {
+	Int n = __buf_len(buf);
+	Int i = from < 0 ? 0 : from;
+	while (i < n) {
+		if (__buf_get_u8(buf, i) == byteVal) { return i; }
+		i = i + 1;
+	}
+	return -1;
+}
+
+/** Fast native memcpy sub-slice [start, end) of a ByteBuffer. */
+export pure ByteBuffer slice(ByteBuffer buf, Int start, Int end) {
+	Int n = __buf_len(buf);
+	Int s = start < 0 ? 0 : start;
+	Int e = end > n ? n : end;
+	if (e <= s) { return create(0); }
+	ByteBuffer out = create(e - s);
+	for (Int i = s; i < e; i = i + 1) {
+		out = __buf_push_u8(out, __buf_get_u8(buf, i));
+	}
+	return out;
+}
