@@ -45,14 +45,31 @@ export Void spawnThread(() -> Void effects(*) fn) effects(*) {
 	fn();
 }
 
-export pure Channel<T> channel<T>(Int capacity = 64) => Channel<T>(handle: 0);
+export pure Channel<T> channel<T>(Int capacity = 64) {
+	abort("std.parallel.channel requires native execution (--exe or z test --native)");
+	return Channel<T>(handle: 0);
+}
 
-export pure Bool send<T>(Channel<T> ch, T value) => false;
+export pure Bool send<T>(Channel<T> ch, T value) {
+	abort("std.parallel.send requires native execution (--exe or z test --native)");
+	return false;
+}
 
-export pure T? tryRecv<T>(Channel<T> ch) => null;
+export pure T? tryRecv<T>(Channel<T> ch) {
+	abort("std.parallel.tryRecv requires native execution (--exe or z test --native)");
+	return null;
+}
 
-export pure T? recv<T>(Channel<T> ch) => null;
+export pure T? recv<T>(Channel<T> ch) {
+	abort("std.parallel.recv requires native execution (--exe or z test --native)");
+	return null;
+}
 
-export pure Void close<T>(Channel<T> ch) {}
+export pure Void close<T>(Channel<T> ch) {
+	abort("std.parallel.close requires native execution (--exe or z test --native)");
+}
 
-export pure Int wakeupFd<T>(Channel<T> ch) => -1;
+export pure Int wakeupFd<T>(Channel<T> ch) {
+	abort("std.parallel.wakeupFd requires native execution (--exe or z test --native)");
+	return -1;
+}
