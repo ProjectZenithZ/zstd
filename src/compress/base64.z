@@ -1,0 +1,86 @@
+package std.compress;
+
+import { create, getU8, len, pushU8 } from std.buffers;
+
+// Pure-Z RFC 4648 Base64 encoder/decoder and data: URL extractor.
+
+pure Int base64CharVal(String c) {
+	if (c == "A") { return 0; } if (c == "B") { return 1; } if (c == "C") { return 2; } if (c == "D") { return 3; }
+	if (c == "E") { return 4; } if (c == "F") { return 5; } if (c == "G") { return 6; } if (c == "H") { return 7; }
+	if (c == "I") { return 8; } if (c == "J") { return 9; } if (c == "K") { return 10; } if (c == "L") { return 11; }
+	if (c == "M") { return 12; } if (c == "N") { return 13; } if (c == "O") { return 14; } if (c == "P") { return 15; }
+	if (c == "Q") { return 16; } if (c == "R") { return 17; } if (c == "S") { return 18; } if (c == "T") { return 19; }
+	if (c == "U") { return 20; } if (c == "V") { return 21; } if (c == "W") { return 22; } if (c == "X") { return 23; }
+	if (c == "Y") { return 24; } if (c == "Z") { return 25; }
+	if (c == "a") { return 26; } if (c == "b") { return 27; } if (c == "c") { return 28; } if (c == "d") { return 29; }
+	if (c == "e") { return 30; } if (c == "f") { return 31; } if (c == "g") { return 32; } if (c == "h") { return 33; }
+	if (c == "i") { return 34; } if (c == "j") { return 35; } if (c == "k") { return 36; } if (c == "l") { return 37; }
+	if (c == "m") { return 38; } if (c == "n") { return 39; } if (c == "o") { return 40; } if (c == "p") { return 41; }
+	if (c == "q") { return 42; } if (c == "r") { return 43; } if (c == "s") { return 44; } if (c == "t") { return 45; }
+	if (c == "u") { return 46; } if (c == "v") { return 47; } if (c == "w") { return 48; } if (c == "x") { return 49; }
+	if (c == "y") { return 50; } if (c == "z") { return 51; }
+	if (c == "0") { return 52; } if (c == "1") { return 53; } if (c == "2") { return 54; } if (c == "3") { return 55; }
+	if (c == "4") { return 56; } if (c == "5") { return 57; } if (c == "6") { return 58; } if (c == "7") { return 59; }
+	if (c == "8") { return 60; } if (c == "9") { return 61; }
+	if (c == "+" || c == "-") { return 62; }
+	if (c == "/" || c == "_") { return 63; }
+	return -1;
+}
+
+pure String base64Digit(Int v) {
+	String[] lut = [
+		"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
+		"Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "a", "b", "c", "d", "e", "f",
+		"g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v",
+		"w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "/",
+	];
+	return lut[v & 63] ?? "A";
+}
+
+export pure String encodeBase64(ByteBuffer data) {
+	Int n = len(data);
+	String out = "";
+	Int i = 0;
+	while (i < n) {
+		Int b0 = getU8(data, i);
+		Int b1 = (i + 1) < n ? getU8(data, i + 1) : 0;
+		Int b2 = (i + 2) < n ? getU8(data, i + 2) : 0;
+		Int triple = (b0 << 16) | (b1 << 8) | b2;
+		String c0 = base64Digit((triple >> 18) & 63);
+		String c1 = base64Digit((triple >> 12) & 63);
+		String c2 = (i + 1) < n ? base64Digit((triple >> 6) & 63) : "=";
+		String c3 = (i + 2) < n ? base64Digit(triple & 63) : "=";
+		out = "{out}{c0}{c1}{c2}{c3}";
+		i = i + 3;
+	}
+	return out;
+}
+
+export pure ByteBuffer decodeBase64(String b64) {
+	let chars = /./g.findAll(b64);
+	ByteBuffer out = create(((chars.length * 3) >> 2) + 4);
+	Int acc = 0;
+	Int bits = 0;
+	for (Int i = 0; i < chars.length; i = i + 1) {
+		String c = chars[i] ?? "";
+		if (c == "=") { break; }
+		Int v = base64CharVal(c);
+		if (v < 0) { continue; }
+		acc = (acc << 6) | v;
+		bits = bits + 6;
+		if (bits >= 8) {
+			bits = bits - 8;
+			out = pushU8(out, (acc >> bits) & 255);
+		}
+	}
+	return out;
+}
+
+export pure ByteBuffer? decodeDataUrl(String src) {
+	if (!/^data:/.test(src) || !/;base64,/.test(src)) { return null; }
+	let parts = /;base64,/.split(src);
+	if (parts.length < 2) { return null; }
+	String payload = parts[1] ?? "";
+	if (payload == "") { return null; }
+	return decodeBase64(payload);
+}
