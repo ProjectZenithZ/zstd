@@ -9,6 +9,105 @@ export native Float cos(Float x);
 @library("m")
 export native Float sqrt(Float x);
 
+export pure Float tan(Float x) => sin(x) / cos(x);
+
+export pure Float trunc(Float x) => x - (x % 1.0);
+
+export pure Float floor(Float x) {
+	Float t = trunc(x);
+	return (x < t) ? (t - 1.0) : t;
+}
+
+export pure Float ceil(Float x) {
+	Float t = trunc(x);
+	return (x > t) ? (t + 1.0) : t;
+}
+
+export pure Float round(Float x) =>
+	x >= 0.0 ? floor(x + 0.5) : ceil(x - 0.5);
+
+export pure Float hypot(Float x, Float y) => sqrt(x * x + y * y);
+
+export pure Float atan(Float x) {
+	if (x < 0.0) { return -atan(-x); }
+	if (x > 1.0) { return (PI * 0.5) - atan(1.0 / x); }
+	// Range reduction for |x| <= 1 using half-angle identity: atan(x) = 2 * atan(x / (1 + sqrt(1 + x^2)))
+	Float z = x / (1.0 + sqrt(1.0 + x * x));
+	Float z2 = z * z;
+	Float poly = z * (1.0 - z2 * (0.3333333333333333 - z2 * (0.2 - z2 * (0.14285714285714285 - z2 * (0.1111111111111111 - z2 * 0.09090909090909091)))));
+	return 2.0 * poly;
+}
+
+export pure Float atan2(Float y, Float x) {
+	if (x > 0.0) { return atan(y / x); }
+	if (x < 0.0 && y >= 0.0) { return atan(y / x) + PI; }
+	if (x < 0.0 && y < 0.0) { return atan(y / x) - PI; }
+	if (y > 0.0) { return PI * 0.5; }
+	if (y < 0.0) { return -PI * 0.5; }
+	return 0.0;
+}
+
+export pure Float asin(Float x) {
+	if (x >= 1.0) { return PI * 0.5; }
+	if (x <= -1.0) { return -PI * 0.5; }
+	return atan2(x, sqrt(1.0 - x * x));
+}
+
+export pure Float acos(Float x) {
+	if (x >= 1.0) { return 0.0; }
+	if (x <= -1.0) { return PI; }
+	return (PI * 0.5) - asin(x);
+}
+
+export pure Float exp(Float x) {
+	// Range reduction: exp(x) = 2^k * exp(r), |r| <= ln(2)/2
+	Float ln2 = 0.6931471805599453;
+	Float kf = round(x / ln2);
+	Float r = x - kf * ln2;
+	Float term = 1.0;
+	Float sum = 1.0;
+	for (Int i = 1; i <= 14; i = i + 1) {
+		term = term * r / (i * 1.0);
+		sum = sum + term;
+	}
+	Float k = kf;
+	Float scale = 1.0;
+	while (k >= 1.0) { scale = scale * 2.0; k = k - 1.0; }
+	while (k <= -1.0) { scale = scale * 0.5; k = k + 1.0; }
+	return sum * scale;
+}
+
+export pure Float log(Float x) {
+	if (x <= 0.0) { return 0.0; }
+	// Range reduction: x = m * 2^k, m in [0.75, 1.5]
+	Float m = x;
+	Int k = 0;
+	while (m > 1.5) { m = m * 0.5; k = k + 1; }
+	while (m < 0.75) { m = m * 2.0; k = k - 1; }
+	Float t = (m - 1.0) / (m + 1.0);
+	Float t2 = t * t;
+	Float term = t;
+	Float sum = t;
+	for (Int i = 3; i <= 21; i = i + 2) {
+		term = term * t2;
+		sum = sum + term / (i * 1.0);
+	}
+	return 2.0 * sum + (k * 1.0) * 0.6931471805599453;
+}
+
+export pure Float log2(Float x) => log(x) / 0.6931471805599453;
+
+export pure Float log10(Float x) => log(x) / 2.302585092994046;
+
+export pure Float pow(Float base, Float exponent) {
+	if (exponent == 0.0) { return 1.0; }
+	if (base == 0.0) { return 0.0; }
+	if (base > 0.0) { return exp(exponent * log(base)); }
+	Float rem = trunc(exponent) % 2.0;
+	Float p = exp(exponent * log(-base));
+	return (rem != 0.0) ? -p : p;
+}
+
 export final Float PI = 3.141592653589793;
 export final Float TAU = 6.283185307179586;
 export final Float E = 2.718281828459045;
