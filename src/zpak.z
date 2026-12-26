@@ -37,7 +37,7 @@ export struct ZPak {
 			Int nameLen = getU32(data, pos);
 			pos = pos + 4;
 			if (pos + nameLen + 8 > total) { return null; }
-			String name = fromUtf8Bytes(slice(data, pos, pos + nameLen));
+			String name = fromUtf8Bytes(data, pos, nameLen);
 			pos = pos + nameLen;
 			Int off = getU32(data, pos);
 			Int dlen = getU32(data, pos + 4);
