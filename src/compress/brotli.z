@@ -711,7 +711,8 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 			}
 			for (Int ci = 0; ci < copyLen && len(out) < targetOutLen; ci = ci + 1) {
 				Int srcIdx = len(out) - dist;
-				out = pushU8(out, getU8(out, srcIdx));
+				Int b = getU8(out, srcIdx);
+				out = pushU8(out, b);
 			}
 		}
 	}
