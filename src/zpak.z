@@ -1,0 +1,145 @@
+package std.zpak;
+
+import { create, getU32, getU8, len, pushU32, pushU8, slice } from std.buffers;
+import { fromUtf8Bytes, toUtf8Bytes } from std.strings;
+
+/// Binary format:
+///   [0..4]   magic: 'Z','P','A','K' (0x4B41505A LE)
+///   [4..8]   version: u32 = 1
+///   [8..12]  entryCount: u32
+///   For each entry:
+///     nameLen: u32, nameUtf8[nameLen], dataOffset: u32, dataLen: u32
+///   Followed by raw concatenated payload bytes.
+
+export struct ZPakEntry {
+	String name;
+	Int offset;
+	Int length;
+}
+
+export struct ZPak {
+	ByteBuffer data;
+	ZPakEntry[] entries;
+
+	static pure ZPak? parse(ByteBuffer data) {
+		Int total = len(data);
+		if (total < 12) { return null; }
+		if (getU8(data, 0) != 90 || getU8(data, 1) != 80 || getU8(data, 2) != 65 || getU8(data, 3) != 75) {
+			return null;
+		}
+		Int version = getU32(data, 4);
+		if (version != 1) { return null; }
+		Int count = getU32(data, 8);
+		Int pos = 12;
+		ZPakEntry[] entries = [];
+		for (Int i = 0; i < count; i = i + 1) {
+			if (pos + 4 > total) { return null; }
+			Int nameLen = getU32(data, pos);
+			pos = pos + 4;
+			if (pos + nameLen + 8 > total) { return null; }
+			String name = fromUtf8Bytes(slice(data, pos, pos + nameLen));
+			pos = pos + nameLen;
+			Int off = getU32(data, pos);
+			Int dlen = getU32(data, pos + 4);
+			pos = pos + 8;
+			if (off < 0 || dlen < 0 || off + dlen > total) { return null; }
+			entries.push(ZPakEntry(name: name, offset: off, length: dlen));
+		}
+		return ZPak(data: data, entries: entries);
+	}
+
+	pure ByteBuffer? get(String name) {
+		for (Int i = 0; i < this.entries.length; i = i + 1) {
+			if let (e = this.entries[i]) {
+				if (e.name == name) {
+					return slice(this.data, e.offset, e.offset + e.length);
+				}
+			}
+		}
+		return null;
+	}
+
+	pure Bool has(String name) {
+		for (Int i = 0; i < this.entries.length; i = i + 1) {
+			if let (e = this.entries[i]) {
+				if (e.name == name) { return true; }
+			}
+		}
+		return false;
+	}
+
+	pure String[] list() {
+		String[] out = [];
+		for (Int i = 0; i < this.entries.length; i = i + 1) {
+			if let (e = this.entries[i]) {
+				out.push(e.name);
+			}
+		}
+		return out;
+	}
+}
+
+export struct ZPakBuilder {
+	String[] names;
+	ByteBuffer[] blobs;
+
+	static pure ZPakBuilder create() {
+		String[] n = [];
+		ByteBuffer[] b = [];
+		return ZPakBuilder(names: n, blobs: b);
+	}
+
+	pure ZPakBuilder add(String name, ByteBuffer blob) {
+		String[] n = this.names;
+		ByteBuffer[] b = this.blobs;
+		n.push(name);
+		b.push(blob);
+		return ZPakBuilder(names: n, blobs: b);
+	}
+
+	pure ByteBuffer build() {
+		Int count = this.names.length;
+		Int headerSize = 12;
+		ByteBuffer[] nameBufs = [];
+		for (Int i = 0; i < count; i = i + 1) {
+			ByteBuffer nb = toUtf8Bytes(this.names[i] ?? "");
+			nameBufs.push(nb);
+			headerSize = headerSize + 4 + len(nb) + 8;
+		}
+		Int payloadSize = 0;
+		for (Int i = 0; i < count; i = i + 1) {
+			if let (b = this.blobs[i]) { payloadSize = payloadSize + len(b); }
+		}
+		ByteBuffer out = create(headerSize + payloadSize);
+		out = pushU8(out, 90);
+		out = pushU8(out, 80);
+		out = pushU8(out, 65);
+		out = pushU8(out, 75);
+		out = pushU32(out, 1);
+		out = pushU32(out, count);
+		Int curOffset = headerSize;
+		for (Int i = 0; i < count; i = i + 1) {
+			if let (nb = nameBufs[i]) {
+				Int nlen = len(nb);
+				out = pushU32(out, nlen);
+				for (Int j = 0; j < nlen; j = j + 1) {
+					out = pushU8(out, getU8(nb, j));
+				}
+				Int blen = 0;
+				if let (b = this.blobs[i]) { blen = len(b); }
+				out = pushU32(out, curOffset);
+				out = pushU32(out, blen);
+				curOffset = curOffset + blen;
+			}
+		}
+		for (Int i = 0; i < count; i = i + 1) {
+			if let (b = this.blobs[i]) {
+				Int blen = len(b);
+				for (Int j = 0; j < blen; j = j + 1) {
+					out = pushU8(out, getU8(b, j));
+				}
+			}
+		}
+		return out;
+	}
+}
