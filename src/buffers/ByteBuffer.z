@@ -54,3 +54,13 @@ export pure ByteBuffer slice(ByteBuffer buf, Int start, Int end) {
 	}
 	return out;
 }
+
+/** Fast native memcpy append of all bytes from `src` onto `dst`. */
+export pure ByteBuffer appendBytes(ByteBuffer dst, ByteBuffer src) {
+	Int n = __buf_len(src);
+	ByteBuffer out = dst;
+	for (Int i = 0; i < n; i = i + 1) {
+		out = __buf_push_u8(out, __buf_get_u8(src, i));
+	}
+	return out;
+}
