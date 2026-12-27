@@ -1,0 +1,48 @@
+package std.buffers;
+
+/**
+ * Safe, zero-copy read-only view into a ByteBuffer (heap, mmap, or embedded).
+ * Holds an owned reference to `owner` so the underlying memory stays live.
+ */
+export struct ByteSlice {
+	ByteBuffer owner;
+	Int offset;
+	Int length;
+
+	static pure ByteSlice from(ByteBuffer buf) {
+		Int n = __buf_len(buf);
+		return ByteSlice(owner: buf, offset: 0, length: n);
+	}
+
+	static pure ByteSlice fromRange(ByteBuffer buf, Int offset, Int length) {
+		Int n = __buf_len(buf);
+		Int s = offset < 0 ? 0 : (offset > n ? n : offset);
+		Int avail = n - s;
+		Int l = length < 0 ? 0 : (length > avail ? avail : length);
+		return ByteSlice(owner: buf, offset: s, length: l);
+	}
+
+	static ByteSlice fromMmap(String path) {
+		ByteBuffer buf = __buf_from_mmap(path);
+		Int n = __buf_len(buf);
+		return ByteSlice(owner: buf, offset: 0, length: n);
+	}
+
+	pure Int len() => this.length;
+	pure Int asPtr() => __buf_ptr(this.owner) + this.offset;
+
+	pure Int getU8(Int byteOffset) => __buf_get_u8(this.owner, this.offset + byteOffset);
+	pure Int getU32(Int byteOffset) => __buf_get_u32(this.owner, this.offset + byteOffset);
+	pure Int getU16BE(Int byteOffset) => __buf_get_u16_be(this.owner, this.offset + byteOffset);
+	pure Int getI16BE(Int byteOffset) => __buf_get_i16_be(this.owner, this.offset + byteOffset);
+	pure Int getU32BE(Int byteOffset) => __buf_get_u32_be(this.owner, this.offset + byteOffset);
+	pure Float getF32(Int byteOffset) => __buf_get_f32(this.owner, this.offset + byteOffset);
+
+	pure ByteSlice subslice(Int start, Int end) {
+		Int s = start < 0 ? 0 : (start > this.length ? this.length : start);
+		Int e = end < s ? s : (end > this.length ? this.length : end);
+		return ByteSlice(owner: this.owner, offset: this.offset + s, length: e - s);
+	}
+
+	pure ByteBuffer toByteBuffer() => slice(this.owner, this.offset, this.offset + this.length);
+}

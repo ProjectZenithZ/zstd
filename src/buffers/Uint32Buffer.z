@@ -7,6 +7,10 @@ export struct Uint32Buffer {
 		data: __buf_new(cap * 4),
 	);
 
+	static pure Uint32Buffer zeroed(Int count) => Uint32Buffer(
+		data: __buf_zeroed(count * 4),
+	);
+
 	pure Int len() => __buf_len(this.data) >> 2;
 	pure Int byteLen() => __buf_len(this.data);
 	pure Int asPtr() => __buf_ptr(this.data);

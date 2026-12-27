@@ -1,6 +1,8 @@
 package std.buffers;
 
 export pure ByteBuffer create(Int cap = 64) => __buf_new(cap);
+export pure ByteBuffer zeroed(Int byteLen) => __buf_zeroed(byteLen);
+export ByteBuffer fromMmap(String path) => __buf_from_mmap(path);
 
 export pure Int len(ByteBuffer buf) => __buf_len(buf);
 export pure Int ptr(ByteBuffer buf) => __buf_ptr(buf);
