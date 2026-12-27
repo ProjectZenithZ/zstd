@@ -615,6 +615,8 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 		}
 
 		// 5. Meta-block decode loop
+		Int[] rbOff = [0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1];
+		Int[] rbDelta = [0, 0, 0, 0, -1, 1, -2, 2, -3, 3, -1, 1, -2, 2, -3, 3];
 		Int btypeL = 0; Int prevBtypeL = 1;
 		Int btypeI = 0; Int prevBtypeI = 1;
 		Int btypeD = 0; Int prevBtypeD = 1;
@@ -631,23 +633,65 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 			(Int cmdSym, BrReader rc) = brReadSym(r, ch); r = rc;
 			(Int insLen, Int copyLen, Bool distZero, BrReader rcd) = brDecodeCmd(r, cmdSym); r = rcd;
 
-			// Literals
-			for (Int li = 0; li < insLen && len(out) < targetOutLen; li = li + 1) {
-				if (blenL == 0) {
-					(Int btSym, BrReader rbt) = brReadSym(r, btypeHuffL); r = rbt;
-					Int nextBt = btSym == 0 ? prevBtypeL : (btSym == 1 ? ((btypeL + 1) % nblL) : (btSym - 2));
-					prevBtypeL = btypeL; btypeL = nextBt;
-					(Int bl, BrReader rbl) = brReadBlockLen(r, blenHuffL); r = rbl; blenL = bl;
-				}
-				blenL = blenL - 1;
+			// Literals (inlined bit-reader & 8-bit LUT fast path — zero BrReader CoW per literal)
+			if (insLen > 0) {
+				Int bitBuf = r.bitBuf;
+				Int bitCount = r.bitCount;
+				Int bytePos = r.bytePos;
+				Int endPos = r.endPos;
 				Int curLen = len(out);
 				Int p1 = curLen >= 1 ? getU8(out, curLen - 1) : 0;
 				Int p2 = curLen >= 2 ? getU8(out, curLen - 2) : 0;
-				Int ctx = brLiteralContext(ctxModes[btypeL] ?? 0, p1, p2);
-				Int treeIdx = cmapL[btypeL * 64 + ctx] ?? 0;
-				BrHuff lh = litHuffs[treeIdx] ?? emptyHuff;
-				(Int lit, BrReader rl) = brReadSym(r, lh); r = rl;
-				out = pushU8(out, lit & 255);
+				Int litLim = targetOutLen - curLen;
+				Int litCount = insLen < litLim ? insLen : litLim;
+				for (Int li = 0; li < litCount; li = li + 1) {
+					if (blenL == 0) {
+						r = r with { bitBuf: bitBuf, bitCount: bitCount, bytePos: bytePos };
+						(Int btSym, BrReader rbt) = brReadSym(r, btypeHuffL); r = rbt;
+						Int nextBt = btSym == 0 ? prevBtypeL : (btSym == 1 ? ((btypeL + 1) % nblL) : (btSym - 2));
+						prevBtypeL = btypeL; btypeL = nextBt;
+						(Int bl, BrReader rbl) = brReadBlockLen(r, blenHuffL); r = rbl; blenL = bl;
+						bitBuf = r.bitBuf; bitCount = r.bitCount; bytePos = r.bytePos;
+					}
+					blenL = blenL - 1;
+					Int ctx = brLiteralContext(ctxModes[btypeL] ?? 0, p1, p2);
+					Int treeIdx = cmapL[btypeL * 64 + ctx] ?? 0;
+					BrHuff lh = litHuffs[treeIdx] ?? emptyHuff;
+					Int lit = 0;
+					if (lh.singleSym >= 0) {
+						lit = lh.singleSym;
+					} else {
+						Int maxB = lh.maxBits;
+						while (bitCount < maxB && bytePos < endPos) {
+							bitBuf = bitBuf | (getU8(r.data, bytePos) << bitCount);
+							bitCount = bitCount + 8;
+							bytePos = bytePos + 1;
+						}
+						Int entry = getU32(lh.lut, (bitBuf & 255) * 4);
+						Int cl = entry & 31;
+						if (cl > 0) {
+							lit = entry >> 5;
+							bitBuf = bitBuf >> cl;
+							bitCount = bitCount >= cl ? (bitCount - cl) : 0;
+						} else {
+							for (Int j = 0; j < lh.longSyms.length; j = j + 1) {
+								Int lcl = lh.longLens[j] ?? 0;
+								Int mask = (1 << lcl) - 1;
+								if ((bitBuf & mask) == (lh.longCodes[j] ?? -1)) {
+									lit = lh.longSyms[j] ?? 0;
+									bitBuf = bitBuf >> lcl;
+									bitCount = bitCount >= lcl ? (bitCount - lcl) : 0;
+									break;
+								}
+							}
+						}
+					}
+					Int lb = lit & 255;
+					out = pushU8(out, lb);
+					p2 = p1;
+					p1 = lb;
+				}
+				r = r with { bitBuf: bitBuf, bitCount: bitCount, bytePos: bytePos };
 			}
 			if (len(out) >= targetOutLen) { break; }
 
@@ -668,8 +712,6 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 				BrHuff dh = distHuffs[dtreeIdx] ?? emptyHuff;
 				(Int dsym, BrReader rd) = brReadSym(r, dh); r = rd;
 				if (dsym < 16) {
-					Int[] rbOff = [0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1];
-					Int[] rbDelta = [0, 0, 0, 0, -1, 1, -2, 2, -3, 3, -1, 1, -2, 2, -3, 3];
 					Int idx = (distRbIdx - (rbOff[dsym] ?? 0)) & 3;
 					dist = (distRb[idx] ?? 4) + (rbDelta[dsym] ?? 0);
 				} else if (dsym < 16 + ndirect) {
