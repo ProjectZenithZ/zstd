@@ -1,7 +1,7 @@
 package std.compress;
 
 import { create, getU8, len, pushU8 } from std.buffers;
-import { toUtf8Bytes } from std.strings;
+import { indexOf, slice, toUtf8Bytes } from std.strings;
 
 // Pure-Z RFC 4648 Base64 encoder/decoder and data: URL extractor.
 
@@ -67,14 +67,15 @@ pure Int base64CharVal(String c) {
 }
 
 export pure ByteBuffer decodeBase64(String b64) {
-	let chars = /./g.findAll(b64);
-	ByteBuffer out = create(((chars.length * 3) >> 2) + 4);
+	ByteBuffer bs = toUtf8Bytes(b64);
+	Int n = len(bs);
+	ByteBuffer out = create(((n * 3) >> 2) + 4);
 	Int acc = 0;
 	Int bits = 0;
-	for (Int i = 0; i < chars.length; i = i + 1) {
-		String c = chars[i] ?? "";
-		if (c == "=") { break; }
-		Int v = base64CharVal(c);
+	for (Int i = 0; i < n; i = i + 1) {
+		Int b = getU8(bs, i);
+		if (b == 61) { break; } // '='
+		Int v = base64ByteVal(b);
 		if (v < 0) { continue; }
 		acc = (acc << 6) | v;
 		bits = bits + 6;
@@ -87,10 +88,10 @@ export pure ByteBuffer decodeBase64(String b64) {
 }
 
 export pure ByteBuffer? decodeDataUrl(String src) {
-	if (!/^data:/.test(src) || !/;base64,/.test(src)) { return null; }
-	let parts = /;base64,/.split(src);
-	if (parts.length < 2) { return null; }
-	String payload = parts[1] ?? "";
+	if (indexOf(src, "data:") != 0) { return null; }
+	Int sep = indexOf(src, ";base64,");
+	if (sep < 0) { return null; }
+	String payload = slice(src, sep + 8, 100000000);
 	if (payload == "") { return null; }
 	return decodeBase64(payload);
 }

@@ -18,21 +18,22 @@ struct BrReader {
 
 pure (Int, BrReader) brReadBits(BrReader r, Int n) {
 	if (n <= 0) { return (0, r); }
-	BrReader cur = r;
-	while (cur.bitCount < n && cur.bytePos < cur.endPos) {
-		cur = cur with {
-			bitBuf: cur.bitBuf | (getU8(cur.data, cur.bytePos) << cur.bitCount),
-			bitCount: cur.bitCount + 8,
-			bytePos: cur.bytePos + 1,
-		};
+	Int bitBuf = r.bitBuf;
+	Int bitCount = r.bitCount;
+	Int bytePos = r.bytePos;
+	Int endPos = r.endPos;
+	while (bitCount < n && bytePos < endPos) {
+		bitBuf = bitBuf | (getU8(r.data, bytePos) << bitCount);
+		bitCount = bitCount + 8;
+		bytePos = bytePos + 1;
 	}
 	Int mask = (1 << n) - 1;
-	Int val = cur.bitBuf & mask;
-	cur = cur with {
-		bitBuf: cur.bitBuf >> n,
-		bitCount: cur.bitCount >= n ? (cur.bitCount - n) : 0,
-	};
-	return (val, cur);
+	Int val = bitBuf & mask;
+	return (val, r with {
+		bitBuf: bitBuf >> n,
+		bitCount: bitCount >= n ? (bitCount - n) : 0,
+		bytePos: bytePos,
+	});
 }
 
 pure BrReader brAlignByte(BrReader r) {
@@ -162,35 +163,37 @@ pure (Int, BrReader) brReadSym(BrReader r, BrHuff h) {
 	if (h.singleSym >= 0) {
 		return (h.singleSym, r);
 	}
-	BrReader cur = r;
-	while (cur.bitCount < h.maxBits && cur.bytePos < cur.endPos) {
-		cur = cur with {
-			bitBuf: cur.bitBuf | (getU8(cur.data, cur.bytePos) << cur.bitCount),
-			bitCount: cur.bitCount + 8,
-			bytePos: cur.bytePos + 1,
-		};
+	Int bitBuf = r.bitBuf;
+	Int bitCount = r.bitCount;
+	Int bytePos = r.bytePos;
+	Int endPos = r.endPos;
+	Int maxBits = h.maxBits;
+	while (bitCount < maxBits && bytePos < endPos) {
+		bitBuf = bitBuf | (getU8(r.data, bytePos) << bitCount);
+		bitCount = bitCount + 8;
+		bytePos = bytePos + 1;
 	}
-	Int entry = getU32(h.lut, (cur.bitBuf & 255) * 4);
+	Int entry = getU32(h.lut, (bitBuf & 255) * 4);
 	Int cl = entry & 31;
 	if (cl > 0) {
-		cur = cur with {
-			bitBuf: cur.bitBuf >> cl,
-			bitCount: cur.bitCount >= cl ? (cur.bitCount - cl) : 0,
-		};
-		return (entry >> 5, cur);
+		return (entry >> 5, r with {
+			bitBuf: bitBuf >> cl,
+			bitCount: bitCount >= cl ? (bitCount - cl) : 0,
+			bytePos: bytePos,
+		});
 	}
 	for (Int i = 0; i < h.longSyms.length; i = i + 1) {
 		Int lcl = h.longLens[i] ?? 0;
 		Int mask = (1 << lcl) - 1;
-		if ((cur.bitBuf & mask) == (h.longCodes[i] ?? -1)) {
-			cur = cur with {
-				bitBuf: cur.bitBuf >> lcl,
-				bitCount: cur.bitCount >= lcl ? (cur.bitCount - lcl) : 0,
-			};
-			return (h.longSyms[i] ?? 0, cur);
+		if ((bitBuf & mask) == (h.longCodes[i] ?? -1)) {
+			return (h.longSyms[i] ?? 0, r with {
+				bitBuf: bitBuf >> lcl,
+				bitCount: bitCount >= lcl ? (bitCount - lcl) : 0,
+				bytePos: bytePos,
+			});
 		}
 	}
-	return (0, cur);
+	return (0, r with { bitBuf: bitBuf, bitCount: bitCount, bytePos: bytePos });
 }
 
 pure Int symBitsForAlphabet(Int alphaSize) {
