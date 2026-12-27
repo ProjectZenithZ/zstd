@@ -20,6 +20,9 @@ export pure ByteBuffer pushU32x3(ByteBuffer buf, Int a, Int b, Int c) =>
 export pure Int getU8(ByteBuffer buf, Int byteOffset) => __buf_get_u8(buf, byteOffset);
 
 export pure Int getU32(ByteBuffer buf, Int byteOffset) => __buf_get_u32(buf, byteOffset);
+export pure Int getU16BE(ByteBuffer buf, Int byteOffset) => __buf_get_u16_be(buf, byteOffset);
+export pure Int getI16BE(ByteBuffer buf, Int byteOffset) => __buf_get_i16_be(buf, byteOffset);
+export pure Int getU32BE(ByteBuffer buf, Int byteOffset) => __buf_get_u32_be(buf, byteOffset);
 
 export pure Float getF32(ByteBuffer buf, Int byteOffset) => __buf_get_f32(buf, byteOffset);
 
