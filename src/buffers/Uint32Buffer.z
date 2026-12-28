@@ -36,5 +36,15 @@ export struct Uint32Buffer {
 		data: __buf_clear(this.data),
 	};
 
+	/** Native memmove copy of `count` uint32s from `src[srcOffset..]` into `this[dstOffset..]`. */
+	pure Uint32Buffer copyFrom(
+		Uint32Buffer src,
+		Int dstOffset,
+		Int srcOffset,
+		Int count,
+	) => this with {
+		data: __buf_copy(this.data, dstOffset * 4, src.data, srcOffset * 4, count * 4),
+	};
+
 	pure ByteBuffer asBytes() => this.data;
 }

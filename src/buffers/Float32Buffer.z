@@ -36,5 +36,15 @@ export struct Float32Buffer {
 		data: __buf_clear(this.data),
 	};
 
+	/** Native memmove copy of `count` floats from `src[srcOffset..]` into `this[dstOffset..]`. */
+	pure Float32Buffer copyFrom(
+		Float32Buffer src,
+		Int dstOffset,
+		Int srcOffset,
+		Int count,
+	) => this with {
+		data: __buf_copy(this.data, dstOffset * 4, src.data, srcOffset * 4, count * 4),
+	};
+
 	pure ByteBuffer asBytes() => this.data;
 }

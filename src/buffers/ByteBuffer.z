@@ -65,6 +65,15 @@ export pure ByteBuffer setU32(ByteBuffer buf, Int byteOffset, Int v) =>
 
 export pure ByteBuffer clear(ByteBuffer buf) => __buf_clear(buf);
 
+/** Native memmove copy of `byteLen` bytes from `src[srcOffset..]` into `dst[dstOffset..]`. */
+export pure ByteBuffer copyFrom(
+	ByteBuffer dst,
+	ByteBuffer src,
+	Int dstOffset,
+	Int srcOffset,
+	Int byteLen,
+) => __buf_copy(dst, dstOffset, src, srcOffset, byteLen);
+
 /** Fast native memchr scan for a byte value starting at `from` (returns index or -1). */
 export pure Int indexOfByte(ByteBuffer buf, Int byteVal, Int from = 0) {
 	Int n = __buf_len(buf);
@@ -82,11 +91,8 @@ export pure ByteBuffer slice(ByteBuffer buf, Int start, Int end) {
 	Int s = start < 0 ? 0 : start;
 	Int e = end > n ? n : end;
 	if (e <= s) { return create(0); }
-	ByteBuffer out = create(e - s);
-	for (Int i = s; i < e; i = i + 1) {
-		out = __buf_push_u8(out, __buf_get_u8(buf, i));
-	}
-	return out;
+	Int count = e - s;
+	return __buf_copy(__buf_zeroed(count), 0, buf, s, count);
 }
 
 /** Fast native memcpy append of all bytes from `src` onto `dst`. */
