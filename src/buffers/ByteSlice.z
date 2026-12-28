@@ -31,13 +31,16 @@ export struct ByteSlice {
 	pure Int len() => this.length;
 	pure Int asPtr() => __buf_ptr(this.owner) + this.offset;
 
-	pure Int getU8(Int byteOffset) => __buf_get_u8(this.owner, this.offset + byteOffset);
-	pure Int getU32(Int byteOffset) => __buf_get_u32(this.owner, this.offset + byteOffset);
-	pure Int getU16BE(Int byteOffset) => __buf_get_u16_be(this.owner, this.offset + byteOffset);
-	pure Int getI16BE(Int byteOffset) => __buf_get_i16_be(this.owner, this.offset + byteOffset);
-	pure Int getU32BE(Int byteOffset) => __buf_get_u32_be(this.owner, this.offset + byteOffset);
-	pure Float getF32(Int byteOffset) => __buf_get_f32(this.owner, this.offset + byteOffset);
-	pure Float getF16(Int byteOffset) => getF16(this.owner, this.offset + byteOffset);
+	pure Int checkedOffset(Int byteOffset, Int width) =>
+		byteOffset < 0 || byteOffset + width > this.length ? -1 : this.offset + byteOffset;
+
+	pure Int getU8(Int byteOffset) => __buf_get_u8(this.owner, this.checkedOffset(byteOffset, 1));
+	pure Int getU32(Int byteOffset) => __buf_get_u32(this.owner, this.checkedOffset(byteOffset, 4));
+	pure Int getU16BE(Int byteOffset) => __buf_get_u16_be(this.owner, this.checkedOffset(byteOffset, 2));
+	pure Int getI16BE(Int byteOffset) => __buf_get_i16_be(this.owner, this.checkedOffset(byteOffset, 2));
+	pure Int getU32BE(Int byteOffset) => __buf_get_u32_be(this.owner, this.checkedOffset(byteOffset, 4));
+	pure Float getF32(Int byteOffset) => __buf_get_f32(this.owner, this.checkedOffset(byteOffset, 4));
+	pure Float getF16(Int byteOffset) => getF16(this.owner, this.checkedOffset(byteOffset, 2));
 
 	pure ByteSlice subslice(Int start, Int end) {
 		Int s = start < 0 ? 0 : (start > this.length ? this.length : start);
