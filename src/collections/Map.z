@@ -309,6 +309,7 @@ export struct Map<K, V> {
 	}
 
 	pure V? operator [](K key) => this.get(key);
+	pure Map<K, V> operator []=(K key, V value) => this.set(key, value);
 
 	pure Int size() => this.count;
 
