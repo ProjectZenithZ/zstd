@@ -37,6 +37,7 @@ export struct ByteSlice {
 	pure Int getI16BE(Int byteOffset) => __buf_get_i16_be(this.owner, this.offset + byteOffset);
 	pure Int getU32BE(Int byteOffset) => __buf_get_u32_be(this.owner, this.offset + byteOffset);
 	pure Float getF32(Int byteOffset) => __buf_get_f32(this.owner, this.offset + byteOffset);
+	pure Float getF16(Int byteOffset) => getF16(this.owner, this.offset + byteOffset);
 
 	pure ByteSlice subslice(Int start, Int end) {
 		Int s = start < 0 ? 0 : (start > this.length ? this.length : start);
