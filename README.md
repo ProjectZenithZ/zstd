@@ -1,20 +1,32 @@
 # zstd
 
-**zstd** (`z:zstd`) is the standard library for the **Z** programming language.
+**zstd** (`z:zstd`, package `std`) is the standard library for the **Z** programming language.
 
 ## Modules
 - `std.control` — Auto-imported hygienic control-flow constructs (`unless ... else`, `when`, `repeat`, `until`) built on Z's `control` + `loop` primitives
-- `std.math` — Numeric helpers (`clamp`, `min`, `max`, `abs`, interpolation, `@NoHeap @FixedLayout` `Vec2`, `Vec2i`, `Vec3`, `Vec4`, `Mat4`)
-- `std.buffers` — Zero-copy native FFI buffers (`ByteBuffer`, `Float32Buffer`, `Uint32Buffer`)
-- `std.collections` — Pure functional collection utilities (`Map`, `Set`, `Iterable<T>`)
-- `std.json` — `RawJson` and JSON helpers
-- `std.string` — String manipulation and formatting helpers
-- `std.prelude` — Core lifecycle interfaces (`Releasable`, `Closeable`)
+- `std.math` — Numeric helpers (`clamp`, `min`, `max`, `abs`, interpolation, trig, `@NoHeap @FixedLayout` `Vec2`, `Vec2i`, `Vec3`, `Vec4`, `Mat4`)
+- `std.buffers` — Zero-copy native FFI buffers (`ByteBuffer`, `ByteSlice`, `Float32Buffer`, `Uint32Buffer`, FP16/endian helpers)
+- `std.collections` — Pure functional collection utilities (`Map`, `MapEntry`, `Set`, `Iterable<T>`)
+- `std.arrays` — Array utility helpers
+- `std.strings` — String manipulation, splitting, trimming, UTF-8 conversion, and number parsing helpers
+- `std.result` — Typed error/optional containers (`Result<T, E>`, `Option<T>`, `Error`)
+- `std.prelude` — Core lifecycle interfaces (`Releasable`, `Closeable`, `Prelude`)
+- `std.json` & `std.properties` — `RawJson`, `Properties`, plus compile-time asset loaders (`.json`, `.properties`)
+- `std.compress` — Base64 / data-URL encoding & decoding and Brotli compression/decompression
+- `std.fs`, `std.env`, `std.process`, `std.time`, `std.random`, `std.parallel`, `std.profile`, `std.zpak` — Filesystem, environment variables, subprocesses, clocks, PRNG, thread spawning/channels, profiling, and `.zpak` archive helpers
 
 ## Usage
 Add `"z:zstd": "0.1.0"` to `dependencies` in `z-package.json` and import symbols directly:
 ```z
 import std.math.clamp;
+```
+
+## Commands
+
+```bash
+cargo build --release --manifest-path native/Cargo.toml   # Build z-std-native (libz_std)
+z parse src                                               # Parse all std Zenith sources
+z test z-package.json                                     # Run std tests
 ```
 
 ---
