@@ -1,6 +1,6 @@
 package std.strings;
 
-import { create } from std.buffers;
+import { create, len } from std.buffers;
 
 export String concat(String left, String right) {
 	return left + right;
@@ -187,6 +187,9 @@ export pure Float? parseFloat(String value) {
 
 /** Decode a UTF-8 slice of a ByteBuffer into a String. */
 export pure String fromUtf8Bytes(ByteBuffer buf, Int offset, Int length) => "";
+
+/** Decode an entire UTF-8 ByteBuffer into a String. */
+export pure String fromUtf8(ByteBuffer buf) => fromUtf8Bytes(buf, 0, len(buf));
 
 @library("z_std")
 @symbol("gs_str_format_integer")
