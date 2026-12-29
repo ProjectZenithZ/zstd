@@ -1,0 +1,8 @@
+package std.Slice;
+
+export struct Slice {
+	Int? start = null;
+	Int? end = null;
+	Int step = 1;
+	Bool isIndex = false;
+}
