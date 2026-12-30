@@ -1,6 +1,6 @@
 package std.strings;
 
-import { create, len } from std.buffers;
+import { create, getU8, len } from std.buffers;
 
 export String concat(String left, String right) {
 	return left + right;
