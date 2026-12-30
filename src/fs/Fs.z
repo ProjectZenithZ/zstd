@@ -72,13 +72,14 @@ export Bool writeText(String path, String content) effects(FsRead, FsWrite) {
 	return f.close();
 }
 
-/// Read an entire binary file into a `ByteBuffer` using 16 MB chunks.
+/// Read an entire binary file into a `ByteBuffer` using adaptive chunks (64 KB -> 16 MB).
 export ByteBuffer readFileBytes(String path) effects(FsRead, FsWrite) {
 	File f = File.open(path, "r");
 	if (!f.isValid()) {
 		return create(0);
 	}
-	Int chunkSize = 16777216;
+	Int chunkSize = 65536;
+	Int maxChunk = 16777216;
 	ByteBuffer[] chunks = [];
 	Int totalLen = 0;
 	while (true) {
@@ -94,6 +95,12 @@ export ByteBuffer readFileBytes(String path) effects(FsRead, FsWrite) {
 		}
 		chunks.push(chunk);
 		totalLen = totalLen + n;
+		if (chunkSize < maxChunk) {
+			chunkSize = chunkSize * 2;
+			if (chunkSize > maxChunk) {
+				chunkSize = maxChunk;
+			}
+		}
 	}
 	if (totalLen == 0) {
 		return create(0);
