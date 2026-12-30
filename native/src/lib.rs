@@ -237,3 +237,32 @@ pub unsafe extern "C" fn gs_str_hash_fnv1a(value: *const c_char) -> f64 {
     }
     hash as f64
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn gs_io_print(text: *const c_char) {
+    use std::io::Write;
+    let s = cstr_to_str(text);
+    let mut out = std::io::stdout().lock();
+    let _ = out.write_all(s.as_bytes());
+    let _ = out.flush();
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn gs_io_println(text: *const c_char) {
+    use std::io::Write;
+    let s = cstr_to_str(text);
+    let mut out = std::io::stdout().lock();
+    let _ = out.write_all(s.as_bytes());
+    let _ = out.write_all(b"\n");
+    let _ = out.flush();
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn gs_io_eprintln(text: *const c_char) {
+    use std::io::Write;
+    let s = cstr_to_str(text);
+    let mut err = std::io::stderr().lock();
+    let _ = err.write_all(s.as_bytes());
+    let _ = err.write_all(b"\n");
+    let _ = err.flush();
+}

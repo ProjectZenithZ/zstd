@@ -1,0 +1,25 @@
+package std.io;
+
+@library("z_std")
+export native Void gs_io_print(String text);
+
+@library("z_std")
+export native Void gs_io_println(String text);
+
+@library("z_std")
+export native Void gs_io_eprintln(String text);
+
+/// Write `text` to stdout and flush immediately.
+export Void print(String text) {
+	gs_io_print(text);
+}
+
+/// Write `text` followed by a newline to stdout and flush immediately.
+export Void println(String text) {
+	gs_io_println(text);
+}
+
+/// Write `text` followed by a newline to stderr and flush immediately.
+export Void eprintln(String text) {
+	gs_io_eprintln(text);
+}
