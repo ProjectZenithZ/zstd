@@ -119,6 +119,18 @@ export pure Float abs(Float x) {
 	return x;
 }
 
+/** Floor a non-negative `Float` to an `Int` (returns 0 for `x <= 0.0`). */
+export pure Int floorInt(Float x) {
+	if (x <= 0.0) {
+		return 0;
+	}
+	Int f = 0;
+	while ((f + 1) * 1.0 <= x) {
+		f = f + 1;
+	}
+	return f;
+}
+
 export pure Int absInt(Int x) {
 	if (x < 0) {
 		return -x;

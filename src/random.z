@@ -1,6 +1,44 @@
 package std.random;
 
 import { create } from std.buffers;
+import std.collections.Map;
 
 /** Generate cryptographically secure random bytes (arc4random_buf / getentropy). */
 export ByteBuffer randomBytes(Int count) => create(count);
+
+/** Deterministic 31-bit LCG step for reproducible shuffling and sampling. */
+export pure Int nextSeed(Int state) {
+	Int s = (state * 1103515245 + 12345) % 2147483647;
+	return s < 0 ? s + 2147483647 : s;
+}
+
+/** Deterministic Fisher-Yates shuffle of a copy of `items`. */
+export pure Int[] shuffleIndices(Int[] items, Int seed) {
+	Int n = items.length;
+	Map<Int, Int> perm = Map.empty();
+	for (Int i = 0; i < n; i = i + 1) {
+		perm = perm.set(i, items[i] ?? 0);
+	}
+	Int rng = nextSeed(seed + 17);
+	for (Int i = n - 1; i > 0; i = i - 1) {
+		rng = nextSeed(rng);
+		Int j = rng % (i + 1);
+		Int vi = perm.get(i) ?? 0;
+		Int vj = perm.get(j) ?? 0;
+		perm = perm.set(i, vj).set(j, vi);
+	}
+	Int[] out = [];
+	for (Int i = 0; i < n; i = i + 1) {
+		out.push(perm.get(i) ?? 0);
+	}
+	return out;
+}
+
+/** Build `[0, 1, ..., count - 1]` shuffled deterministically with `seed`. */
+export pure Int[] makeShuffledIndices(Int count, Int seed) {
+	Int[] base = [];
+	for (Int i = 0; i < count; i = i + 1) {
+		base.push(i);
+	}
+	return shuffleIndices(base, seed);
+}

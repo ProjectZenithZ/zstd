@@ -198,3 +198,21 @@ export native String formatInteger(Float value);
 @library("z_std")
 @symbol("gs_str_hash_fnv1a")
 export native Float hashFNV1a(String value);
+
+/** Pure 31-bit FNV-1a string hash returning a non-zero `Int` (portable across VM & native). */
+export pure Int hashFnv1aInt(String s) {
+	ByteBuffer bytes = toUtf8Bytes(s);
+	Int n = len(bytes);
+	if (n == 0) {
+		return 0;
+	}
+	Int h = 2166136261;
+	for (Int i = 0; i < n; i = i + 1) {
+		Int b = getU8(bytes, i);
+		h = ((h ^ b) * 16777619) % 2147483647;
+		if (h < 0) {
+			h = h + 2147483647;
+		}
+	}
+	return h == 0 ? 1 : h;
+}

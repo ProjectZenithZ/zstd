@@ -119,6 +119,50 @@ export pure Int getI32LE(ByteBuffer buf, Int byteOffset) {
 	return u >= 2147483648 ? u - 4294967296 : u;
 }
 
+/** Read an unsigned 16-bit little-endian integer at `byteOffset`. */
+export pure Int getU16LE(ByteBuffer buf, Int byteOffset) {
+	Int lo = __buf_get_u8(buf, byteOffset);
+	Int hi = __buf_get_u8(buf, byteOffset + 1);
+	return lo | (hi << 8);
+}
+
+/** Read an unsigned 64-bit little-endian integer at `byteOffset` (up to 53-bit safe Int). */
+export pure Int getU64LE(ByteBuffer buf, Int byteOffset) {
+	Int lo = __buf_get_u32(buf, byteOffset);
+	Int hi = __buf_get_u32(buf, byteOffset + 4);
+	return lo + hi * 4294967296;
+}
+
+/** Decode an IEEE-754 half-precision (`f16`) 16-bit bit pattern into a `Float`. */
+export pure Float f16ToF32(Int bits) {
+	Int sign = (bits >> 15) & 1;
+	Int exp = (bits >> 10) & 31;
+	Int mant = bits & 1023;
+	Float val = 0.0;
+	if (exp == 0) {
+		if (mant != 0) {
+			val = (mant * 1.0) / 1024.0;
+			for (Int i = 0; i < 14; i = i + 1) {
+				val = val * 0.5;
+			}
+		}
+	} else if (exp == 31) {
+		val = 0.0;
+	} else {
+		val = 1.0 + (mant * 1.0) / 1024.0;
+		Int e = exp - 15;
+		while (e > 0) {
+			val = val * 2.0;
+			e = e - 1;
+		}
+		while (e < 0) {
+			val = val * 0.5;
+			e = e + 1;
+		}
+	}
+	return sign == 1 ? -val : val;
+}
+
 /** Pack an `Int[]` into a tightly packed little-endian signed 32-bit `ByteBuffer`. */
 export pure ByteBuffer packI32(Int[] values) {
 	ByteBuffer out = __buf_zeroed(values.length * 4);
