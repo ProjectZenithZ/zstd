@@ -13,6 +13,7 @@
 - `std.prelude` — Core lifecycle interfaces (`Releasable`, `Closeable`, `Prelude`)
 - `std.json` & `std.properties` — `RawJson`, `Properties`, plus compile-time asset loaders (`.json`, `.properties`)
 - `std.compress` — Base64 / data-URL encoding & decoding and Brotli compression/decompression
+- `std.io` — Standard output/error printing (`print`, `println`, `eprintln`) with immediate flush
 - `std.fs`, `std.env`, `std.process`, `std.time`, `std.random`, `std.parallel`, `std.profile`, `std.zpak` — Filesystem, environment variables, subprocesses, clocks, PRNG, thread spawning/channels, profiling, and `.zpak` archive helpers
 
 ## Usage
