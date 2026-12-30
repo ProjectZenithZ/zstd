@@ -1,5 +1,14 @@
 package std.fs;
 
+import {
+	copyFrom,
+	create,
+	len,
+	ptr,
+	slice,
+	zeroed,
+} from std.buffers;
+
 export effect FsRead = "fs_read";
 export effect FsWrite = "fs_write";
 
@@ -61,4 +70,67 @@ export Bool writeText(String path, String content) effects(FsRead, FsWrite) {
 	f.write(content);
 	f.flush();
 	return f.close();
+}
+
+/// Read an entire binary file into a `ByteBuffer` using 16 MB chunks.
+export ByteBuffer readFileBytes(String path) effects(FsRead, FsWrite) {
+	File f = File.open(path, "r");
+	if (!f.isValid()) {
+		return create(0);
+	}
+	Int chunkSize = 16777216;
+	ByteBuffer[] chunks = [];
+	Int totalLen = 0;
+	while (true) {
+		ByteBuffer chunk = zeroed(chunkSize);
+		Int n = f.readBytes(ptr(chunk), chunkSize);
+		if (n <= 0) {
+			break;
+		}
+		if (n < chunkSize) {
+			chunks.push(slice(buf: chunk, start: 0, end: n));
+			totalLen = totalLen + n;
+			break;
+		}
+		chunks.push(chunk);
+		totalLen = totalLen + n;
+	}
+	if (totalLen == 0) {
+		return create(0);
+	}
+	if (chunks.length == 1) {
+		if let (only = chunks[0]) {
+			return only;
+		}
+	}
+	ByteBuffer out = zeroed(totalLen);
+	Int offset = 0;
+	for (Int i = 0; i < chunks.length; i = i + 1) {
+		if let (c = chunks[i]) {
+			Int clen = len(c);
+			out = copyFrom(dst: out, src: c, dstOffset: offset, srcOffset: 0, byteLen: clen);
+			offset = offset + clen;
+		}
+	}
+	return out;
+}
+
+/// Write a `ByteBuffer` to disk at `path`.
+export Bool writeFileBytes(String path, ByteBuffer data) effects(FsRead, FsWrite) {
+	File f = File.open(path, "w");
+	if (!f.isValid()) {
+		return false;
+	}
+	Int total = len(data);
+	Int written = 0;
+	while (written < total) {
+		ByteBuffer view = written == 0 ? data : slice(buf: data, start: written, end: total);
+		Int rem = len(view);
+		Int n = f.writeBytes(ptr(view), rem);
+		if (n <= 0) {
+			return false;
+		}
+		written = written + n;
+	}
+	return f.flush();
 }

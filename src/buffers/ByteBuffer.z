@@ -104,3 +104,28 @@ export pure ByteBuffer appendBytes(ByteBuffer dst, ByteBuffer src) {
 	}
 	return out;
 }
+
+/** Read a signed 16-bit little-endian integer at `byteOffset`. */
+export pure Int getI16LE(ByteBuffer buf, Int byteOffset) {
+	Int lo = __buf_get_u8(buf, byteOffset);
+	Int hi = __buf_get_u8(buf, byteOffset + 1);
+	Int u = lo | (hi << 8);
+	return u >= 32768 ? u - 65536 : u;
+}
+
+/** Read a signed 32-bit little-endian integer at `byteOffset`. */
+export pure Int getI32LE(ByteBuffer buf, Int byteOffset) {
+	Int u = __buf_get_u32(buf, byteOffset);
+	return u >= 2147483648 ? u - 4294967296 : u;
+}
+
+/** Pack an `Int[]` into a tightly packed little-endian signed 32-bit `ByteBuffer`. */
+export pure ByteBuffer packI32(Int[] values) {
+	ByteBuffer out = __buf_zeroed(values.length * 4);
+	for (Int i = 0; i < values.length; i = i + 1) {
+		Int v = values[i] ?? 0;
+		Int u = v < 0 ? v + 4294967296 : v;
+		out = __buf_set_u32(out, i * 4, u);
+	}
+	return out;
+}
