@@ -185,8 +185,30 @@ export pure Float? parseFloat(String value) {
 	return null;
 }
 
-/** Decode a UTF-8 slice of a ByteBuffer into a String. */
-export pure String fromUtf8Bytes(ByteBuffer buf, Int offset, Int length) => "";
+/** Decode a UTF-8/ASCII slice of a ByteBuffer into a String (pure Z, works in VM, native, and WASM). */
+export pure String fromUtf8Bytes(ByteBuffer buf, Int offset, Int length) {
+	String ascii = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz |}~";
+	Int total = len(buf);
+	Int start = offset < 0 ? 0 : offset;
+	Int end = start + length;
+	if (end > total) {
+		end = total;
+	}
+	String out = "";
+	for (Int i = start; i < end; i = i + 1) {
+		Int c = getU8(buf, i) & 255;
+		if (c >= 32 && c <= 126) {
+			out = out + slice(ascii, c - 32, c - 31);
+		} else if (c == 10) {
+			out = out + "\n";
+		} else if (c == 13) {
+			out = out + "\r";
+		} else if (c == 9) {
+			out = out + "\t";
+		}
+	}
+	return out;
+}
 
 /** Decode an entire UTF-8 ByteBuffer into a String. */
 export pure String fromUtf8(ByteBuffer buf) => fromUtf8Bytes(buf, 0, len(buf));

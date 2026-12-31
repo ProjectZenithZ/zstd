@@ -173,3 +173,33 @@ export pure ByteBuffer packI32(Int[] values) {
 	}
 	return out;
 }
+
+
+/** Append a big-endian 16-bit unsigned integer to `buf`. */
+export pure ByteBuffer pushU16BE(ByteBuffer buf, Int v) {
+	ByteBuffer b = pushU8(buf, (v >> 8) & 255);
+	return pushU8(b, v & 255);
+}
+
+/** Append a big-endian 32-bit unsigned integer to `buf`. */
+export pure ByteBuffer pushU32BE(ByteBuffer buf, Int v) {
+	ByteBuffer b = pushU8(buf, (v >> 24) & 255);
+	b = pushU8(b, (v >> 16) & 255);
+	b = pushU8(b, (v >> 8) & 255);
+	return pushU8(b, v & 255);
+}
+
+/** Return a sub-slice of `buf` starting at `offset` with `length` bytes. */
+export pure ByteBuffer sliceBytes(ByteBuffer buf, Int offset, Int length) {
+	Int total = len(buf);
+	Int start = offset < 0 ? 0 : offset;
+	Int end = start + length;
+	if (end > total) {
+		end = total;
+	}
+	ByteBuffer out = create(0);
+	for (Int i = start; i < end; i = i + 1) {
+		out = pushU8(out, getU8(buf, i));
+	}
+	return out;
+}
