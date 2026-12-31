@@ -51,14 +51,9 @@ export Bool send<T>(Channel<T> ch, T value) effects(*) => false;
 
 export T? tryRecv<T>(Channel<T> ch) effects(*) => null;
 
-export pure T? recv<T>(Channel<T> ch) {
-	abort("std.parallel.recv requires native execution (--exe or z test --native)");
-	return null;
-}
+export T? recv<T>(Channel<T> ch) effects(*) => null;
 
-export pure Void close<T>(Channel<T> ch) {
-	abort("std.parallel.close requires native execution (--exe or z test --native)");
-}
+export Void close<T>(Channel<T> ch) effects(*) {}
 
 export pure Int wakeupFd<T>(Channel<T> ch) {
 	abort("std.parallel.wakeupFd requires native execution (--exe or z test --native)");
