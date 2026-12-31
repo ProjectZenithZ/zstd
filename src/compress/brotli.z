@@ -1,6 +1,6 @@
 package std.compress;
 
-import { create, getU32, getU8, len, pushU32, pushU8, setU32 } from std.buffers;
+import { create, getU32, getU8, len, pushU32, pushU8, setU32, zeroed } from std.buffers;
 
 // Pure-Z RFC 7932 Brotli encoder and decompressor.
 // Supports uncompressed/metadata meta-blocks and full compressed meta-blocks
@@ -68,6 +68,7 @@ pure (Int, BrReader) brReadVarLen(BrReader r) {
 // Canonical Huffman table with 10-bit fast lookup table (packed U32: (sym << 5) | len).
 struct BrHuff {
 	ByteBuffer lut;
+	Int lutMask = 255;
 	Int[] longSyms;
 	Int[] longLens;
 	Int[] longCodes;
@@ -93,10 +94,12 @@ pure Int[] setIntAt(Int[] arr, Int idx, Int val) {
 
 pure BrHuff buildHuffFromLists(Int[] syms, Int[] lens, Int[] codes, Int maxB) {
 	if (syms.length == 1 && (lens[0] ?? 0) == 0) {
-		return BrHuff(lut: create(0), longSyms: [], longLens: [], longCodes: [], singleSym: syms[0] ?? 0, maxBits: 0);
+		return BrHuff(lut: create(0), lutMask: 0, longSyms: [], longLens: [], longCodes: [], singleSym: syms[0] ?? 0, maxBits: 0);
 	}
-	ByteBuffer lut = create(1024);
-	for (Int i = 0; i < 256; i = i + 1) { lut = pushU32(lut, 0); }
+	Int lutBits = maxB <= 8 ? 8 : 10;
+	Int lutSize = 1 << lutBits;
+	Int lutMask = lutSize - 1;
+	ByteBuffer lut = zeroed(lutSize * 4);
 	Int[] longSyms = [];
 	Int[] longLens = [];
 	Int[] longCodes = [];
@@ -105,11 +108,11 @@ pure BrHuff buildHuffFromLists(Int[] syms, Int[] lens, Int[] codes, Int maxB) {
 		Int cl = lens[i] ?? 0;
 		Int c = codes[i] ?? 0;
 		if (cl <= 0) { continue; }
-		if (cl <= 8) {
+		if (cl <= lutBits) {
 			Int packed = (sym << 5) | cl;
 			Int step = 1 << cl;
 			Int idx = c;
-			while (idx < 256) {
+			while (idx < lutSize) {
 				lut = setU32(lut, idx * 4, packed);
 				idx = idx + step;
 			}
@@ -119,18 +122,14 @@ pure BrHuff buildHuffFromLists(Int[] syms, Int[] lens, Int[] codes, Int maxB) {
 			longCodes.push(c);
 		}
 	}
-	return BrHuff(lut, longSyms, longLens, longCodes, singleSym: -1, maxBits: maxB);
+	return BrHuff(lut, lutMask, longSyms, longLens, longCodes, singleSym: -1, maxBits: maxB);
 }
 
 pure BrHuff buildCanonicalHuff(ByteBuffer codeLens) {
 	Int n = len(codeLens);
 	Int maxB = 0;
-	ByteBuffer blCount = create(64);
-	ByteBuffer nextCode = create(64);
-	for (Int b = 0; b <= 15; b = b + 1) {
-		blCount = pushU32(blCount, 0);
-		nextCode = pushU32(nextCode, 0);
-	}
+	ByteBuffer blCount = zeroed(64);
+	ByteBuffer nextCode = zeroed(64);
 	for (Int i = 0; i < n; i = i + 1) {
 		Int cl = getU8(codeLens, i);
 		if (cl > 0 && cl <= 15) {
@@ -173,7 +172,7 @@ pure (Int, BrReader) brReadSym(BrReader r, BrHuff h) {
 		bitCount = bitCount + 8;
 		bytePos = bytePos + 1;
 	}
-	Int entry = getU32(h.lut, (bitBuf & 255) * 4);
+	Int entry = getU32(h.lut, (bitBuf & h.lutMask) * 4);
 	Int cl = entry & 31;
 	if (cl > 0) {
 		return (entry >> 5, r with {
@@ -326,23 +325,84 @@ pure (BrHuff, BrReader) brReadPrefixCode(BrReader r, Int alphaSize) {
 	return (buildCanonicalHuff(symLens), cur);
 }
 
+struct BrTables {
+	Int[] blenBases;
+	Int[] blenNbits;
+	Int[] insBase;
+	Int[] insBits;
+	Int[] cpyBase;
+	Int[] cpyBits;
+	Int[] insRangeLut;
+	Int[] cpyRangeLut;
+	Int[] rbOff;
+	Int[] rbDelta;
+	ByteBuffer utf8Lut;
+}
+
+pure Int brUtf8Lut0(Int b) {
+	if (b < 32) { return (b == 9 || b == 10 || b == 13) ? 4 : 0; }
+	if (b >= 128) { return b < 192 ? (b & 1) : (2 | (b & 1)); }
+	if (b >= 65 && b <= 90) {
+		return (b == 65 || b == 69 || b == 73 || b == 79 || b == 85) ? 48 : 52;
+	}
+	if (b >= 97 && b <= 122) {
+		return (b == 97 || b == 101 || b == 105 || b == 111 || b == 117) ? 56 : 60;
+	}
+	if (b >= 48 && b <= 57) { return 44; }
+	return switch (b) {
+		case 32 -> 8; case 34 -> 16; case 37 -> 20; case 39 -> 16;
+		case 40 -> 24; case 41 -> 28; case 44 -> 32; case 46 -> 36;
+		case 58 -> 32; case 59 -> 32; case 60 -> 24; case 61 -> 40;
+		case 62 -> 28; case 91 -> 24; case 93 -> 28; case 123 -> 24;
+		case 125 -> 28; case 127 -> 0;
+		default -> 12;
+	};
+}
+
+pure Int brUtf8Lut1(Int b) {
+	if (b <= 32 || b >= 127) { return 0; }
+	if (b >= 97 && b <= 122) { return 3; }
+	if ((b >= 48 && b <= 57) || (b >= 65 && b <= 90)) { return 2; }
+	return 1;
+}
+
+pure BrTables brInitTables() {
+	ByteBuffer utf8Lut = create(512);
+	for (Int i = 0; i < 256; i = i + 1) {
+		utf8Lut = pushU8(utf8Lut, brUtf8Lut0(i));
+	}
+	for (Int i = 0; i < 256; i = i + 1) {
+		utf8Lut = pushU8(utf8Lut, brUtf8Lut1(i));
+	}
+	return BrTables(
+		blenBases: [1, 5, 9, 13, 17, 25, 33, 41, 49, 65, 81, 97, 113, 145, 177, 209, 241, 305, 369, 497, 753, 1265, 2289, 4337, 8433, 16625],
+		blenNbits: [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 24],
+		insBase: [0, 1, 2, 3, 4, 5, 6, 8, 10, 14, 18, 26, 34, 50, 66, 98, 130, 194, 322, 578, 1090, 2114, 6210, 22594],
+		insBits: [0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10, 12, 14, 24],
+		cpyBase: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 18, 22, 30, 38, 54, 70, 102, 134, 198, 326, 582, 1094, 2118],
+		cpyBits: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10, 24],
+		insRangeLut: [0, 0, 0, 0, 8, 8, 0, 16, 8, 16, 16],
+		cpyRangeLut: [0, 8, 0, 8, 0, 8, 16, 0, 16, 8, 16],
+		rbOff: [0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+		rbDelta: [0, 0, 0, 0, -1, 1, -2, 2, -3, 3, -1, 1, -2, 2, -3, 3],
+		utf8Lut: utf8Lut,
+	);
+}
+
 // RFC 7932 Section 6.2: Block length prefix code (26 symbols).
-pure (Int, BrReader) brReadBlockLen(BrReader r, BrHuff h) {
-	Int[] bases = [1, 5, 9, 13, 17, 25, 33, 41, 49, 65, 81, 97, 113, 145, 177, 209, 241, 305, 369, 497, 753, 1265, 2289, 4337, 8433, 16625];
-	Int[] nbits = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 24];
+pure (Int, BrReader) brReadBlockLen(BrReader r, BrHuff h, BrTables tbl) {
 	(Int sym, BrReader r1) = brReadSym(r, h);
-	Int eb = nbits[sym] ?? 0;
+	Int eb = tbl.blenNbits[sym] ?? 0;
 	(Int ex, BrReader r2) = brReadBits(r1, eb);
-	return ((bases[sym] ?? 1) + ex, r2);
+	return ((tbl.blenBases[sym] ?? 1) + ex, r2);
 }
 
 // RFC 7932 Section 7.3: Context map decoding with RLE + optional inverse MTF.
-pure (Int[], BrReader) brReadContextMap(BrReader r, Int mapSize, Int numTrees) {
-	Int[] cmap = [];
+pure (ByteBuffer, BrReader) brReadContextMap(BrReader r, Int mapSize, Int numTrees) {
 	if (numTrees < 2) {
-		for (Int i = 0; i < mapSize; i = i + 1) { cmap.push(0); }
-		return (cmap, r);
+		return (zeroed(mapSize), r);
 	}
+	ByteBuffer cmap = create(mapSize);
 	(Int useRle, BrReader r1) = brReadBits(r, 1);
 	Int rleMax = 0;
 	BrReader cur = r1;
@@ -353,37 +413,39 @@ pure (Int[], BrReader) brReadContextMap(BrReader r, Int mapSize, Int numTrees) {
 	}
 	(BrHuff h, BrReader r3) = brReadPrefixCode(cur, numTrees + rleMax);
 	cur = r3;
-	while (cmap.length < mapSize) {
+	while (len(cmap) < mapSize) {
 		(Int sym, BrReader rn) = brReadSym(cur, h);
 		cur = rn;
 		if (sym == 0) {
-			cmap.push(0);
+			cmap = pushU8(cmap, 0);
 		} else if (sym <= rleMax) {
 			(Int ex, BrReader re) = brReadBits(cur, sym);
 			cur = re;
 			Int reps = (1 << sym) + ex;
-			for (Int k = 0; k < reps && cmap.length < mapSize; k = k + 1) {
-				cmap.push(0);
+			for (Int k = 0; k < reps && len(cmap) < mapSize; k = k + 1) {
+				cmap = pushU8(cmap, 0);
 			}
 		} else {
-			cmap.push(sym - rleMax);
+			cmap = pushU8(cmap, sym - rleMax);
 		}
 	}
 	(Int imtf, BrReader r4) = brReadBits(cur, 1);
 	if (imtf != 0) {
-		Int[] mtf = [];
-		for (Int i = 0; i < 256; i = i + 1) { mtf.push(i); }
-		Int[] out = [];
-		for (Int i = 0; i < cmap.length; i = i + 1) {
-			Int idx = cmap[i] ?? 0;
-			Int val = mtf[idx] ?? 0;
-			out.push(val);
+		ByteBuffer mtf = create(1024);
+		for (Int i = 0; i < 256; i = i + 1) { mtf = pushU32(mtf, i); }
+		ByteBuffer out = create(mapSize);
+		Int cmapLen = len(cmap);
+		for (Int i = 0; i < cmapLen; i = i + 1) {
+			Int idx = getU8(cmap, i);
+			Int val = getU32(mtf, idx * 4);
+			out = pushU8(out, val);
 			if (idx > 0) {
-				Int[] nextMtf = [val];
-				for (Int j = 0; j < mtf.length; j = j + 1) {
-					if (j != idx) { nextMtf.push(mtf[j] ?? 0); }
+				Int j = idx;
+				while (j > 0) {
+					mtf = setU32(mtf, j * 4, getU32(mtf, (j - 1) * 4));
+					j = j - 1;
 				}
-				mtf = nextMtf;
+				mtf = setU32(mtf, 0, val);
 			}
 		}
 		cmap = out;
@@ -392,49 +454,22 @@ pure (Int[], BrReader) brReadContextMap(BrReader r, Int mapSize, Int numTrees) {
 }
 
 // RFC 7932 Section 5: Decode 704-symbol insert-and-copy command -> (insertLen, copyLen, distZero).
-pure (Int, Int, Bool, BrReader) brDecodeCmd(BrReader r, Int cmdSym) {
-	Int[] insBase = [0, 1, 2, 3, 4, 5, 6, 8, 10, 14, 18, 26, 34, 50, 66, 98, 130, 194, 322, 578, 1090, 2114, 6210, 22594];
-	Int[] insBits = [0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10, 12, 14, 24];
-	Int[] cpyBase = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 18, 22, 30, 38, 54, 70, 102, 134, 198, 326, 582, 1094, 2118];
-	Int[] cpyBits = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10, 24];
-	Int[] insRangeLut = [0, 0, 0, 0, 8, 8, 0, 16, 8, 16, 16];
-	Int[] cpyRangeLut = [0, 8, 0, 8, 0, 8, 16, 0, 16, 8, 16];
+pure (Int, Int, Bool, BrReader) brDecodeCmd(BrReader r, Int cmdSym, BrTables tbl) {
 	Int rangeIdx = cmdSym >> 6;
 	Bool distZero = rangeIdx < 2;
-	Int insCode = (insRangeLut[rangeIdx] ?? 0) + ((cmdSym >> 3) & 7);
-	Int cpyCode = (cpyRangeLut[rangeIdx] ?? 0) + (cmdSym & 7);
-	(Int iex, BrReader r1) = brReadBits(r, insBits[insCode] ?? 0);
-	(Int cex, BrReader r2) = brReadBits(r1, cpyBits[cpyCode] ?? 0);
-	return ((insBase[insCode] ?? 0) + iex, (cpyBase[cpyCode] ?? 2) + cex, distZero, r2);
+	Int insCode = (tbl.insRangeLut[rangeIdx] ?? 0) + ((cmdSym >> 3) & 7);
+	Int cpyCode = (tbl.cpyRangeLut[rangeIdx] ?? 0) + (cmdSym & 7);
+	(Int iex, BrReader r1) = brReadBits(r, tbl.insBits[insCode] ?? 0);
+	(Int cex, BrReader r2) = brReadBits(r1, tbl.cpyBits[cpyCode] ?? 0);
+	return ((tbl.insBase[insCode] ?? 0) + iex, (tbl.cpyBase[cpyCode] ?? 2) + cex, distZero, r2);
 }
 
 // RFC 7932 Section 7.1: Exact literal context ID (0..63) for LSB6, MSB6, UTF8, and SIGNED modes.
-pure Int brLiteralContext(Int mode, Int p1, Int p2) {
+pure Int brLiteralContext(Int mode, Int p1, Int p2, ByteBuffer utf8Lut) {
 	if (mode == 0) { return p1 & 63; } // LSB6
 	if (mode == 1) { return (p1 >> 2) & 63; } // MSB6
 	if (mode == 2) {
-		// Exact RFC 7932 Section 7.1 UTF8 lookup tables (lut0[p1] | lut1[p2])
-		Int[] lut0 = [
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			8, 12, 16, 12, 12, 20, 12, 16, 24, 28, 12, 12, 32, 12, 36, 12, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 32, 32, 24, 40, 28, 12,
-			12, 48, 52, 52, 52, 48, 52, 52, 52, 48, 52, 52, 52, 52, 52, 48, 52, 52, 52, 52, 52, 48, 52, 52, 52, 52, 52, 24, 12, 28, 12, 12,
-			12, 56, 60, 60, 60, 56, 60, 60, 60, 56, 60, 60, 60, 60, 60, 56, 60, 60, 60, 60, 60, 56, 60, 60, 60, 60, 60, 24, 12, 28, 12, 0,
-			0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1,
-			0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1,
-			2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3,
-			2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3,
-		];
-		Int[] lut1 = [
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1,
-			1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1,
-			1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		];
-		return (lut0[p1 & 255] ?? 0) | (lut1[p2 & 255] ?? 0);
+		return getU8(utf8Lut, p1 & 255) | getU8(utf8Lut, 256 + (p2 & 255));
 	}
 	// Exact RFC 7932 Section 7.1 SIGNED mode (0->0, 1..15->1, 16..63->2, 64..127->3, 128..191->4, 192..239->5, 240..254->6, 255->7)
 	Int s1 = p1 == 0 ? 0 : (p1 <= 15 ? 1 : (p1 <= 63 ? 2 : (p1 <= 127 ? 3 : (p1 <= 191 ? 4 : (p1 <= 239 ? 5 : (p1 <= 254 ? 6 : 7))))));
@@ -488,9 +523,14 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 	(Int wbits, BrReader r0) = brReadWbits(r);
 	r = r0;
 	Int maxBackward = (1 << wbits) - 16;
-	Int[] distRb = [16, 15, 11, 4];
+	Int rb0 = 16;
+	Int rb1 = 15;
+	Int rb2 = 11;
+	Int rb3 = 4;
 	Int distRbIdx = 3;
-	ByteBuffer? cachedDict = null;
+	BrTables tbl = brInitTables();
+	ByteBuffer utf8Lut = tbl.utf8Lut;
+	BrDictCache? cachedDict = null;
 
 	ByteBuffer out = create(effLen * 2 + 64);
 	Bool isLast = false;
@@ -550,7 +590,7 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 		}
 
 		// --- Compressed meta-block (RFC 7932 Section 9.2) ---
-		BrHuff emptyHuff = BrHuff(lut: create(0), longSyms: [], longLens: [], longCodes: [], singleSym: 0, maxBits: 0);
+		BrHuff emptyHuff = BrHuff(lut: create(0), lutMask: 0, longSyms: [], longLens: [], longCodes: [], singleSym: 0, maxBits: 0);
 
 		// 1. Block types & block lengths for Literal (L), Insert&Copy (I), Distance (D)
 		(Int nblL, BrReader rl0) = brReadVarLen(r); r = rl0;
@@ -559,7 +599,7 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 		if (nblL >= 2) {
 			(BrHuff th, BrReader rt) = brReadPrefixCode(r, nblL + 2); r = rt; btypeHuffL = th;
 			(BrHuff lh, BrReader rl) = brReadPrefixCode(r, 26); r = rl; blenHuffL = lh;
-			(Int bl, BrReader rb) = brReadBlockLen(r, blenHuffL); r = rb; blenL = bl;
+			(Int bl, BrReader rb) = brReadBlockLen(r, blenHuffL, tbl); r = rb; blenL = bl;
 		}
 		(Int nblI, BrReader ri0) = brReadVarLen(r); r = ri0;
 		BrHuff btypeHuffI = emptyHuff; BrHuff blenHuffI = emptyHuff;
@@ -567,7 +607,7 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 		if (nblI >= 2) {
 			(BrHuff th, BrReader rt) = brReadPrefixCode(r, nblI + 2); r = rt; btypeHuffI = th;
 			(BrHuff lh, BrReader rl) = brReadPrefixCode(r, 26); r = rl; blenHuffI = lh;
-			(Int bl, BrReader rb) = brReadBlockLen(r, blenHuffI); r = rb; blenI = bl;
+			(Int bl, BrReader rb) = brReadBlockLen(r, blenHuffI, tbl); r = rb; blenI = bl;
 		}
 		(Int nblD, BrReader rd0) = brReadVarLen(r); r = rd0;
 		BrHuff btypeHuffD = emptyHuff; BrHuff blenHuffD = emptyHuff;
@@ -575,7 +615,7 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 		if (nblD >= 2) {
 			(BrHuff th, BrReader rt) = brReadPrefixCode(r, nblD + 2); r = rt; btypeHuffD = th;
 			(BrHuff lh, BrReader rl) = brReadPrefixCode(r, 26); r = rl; blenHuffD = lh;
-			(Int bl, BrReader rb) = brReadBlockLen(r, blenHuffD); r = rb; blenD = bl;
+			(Int bl, BrReader rb) = brReadBlockLen(r, blenHuffD, tbl); r = rb; blenD = bl;
 		}
 
 		// 2. Distance parameters & literal context modes
@@ -593,9 +633,9 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 
 		// 3. Context maps (RFC 7932 §9.2: NTREESL + CMAPL, then NTREESD + CMAPD)
 		(Int ntreesL, BrReader rntl) = brReadVarLen(r); r = rntl;
-		(Int[] cmapL, BrReader rcml) = brReadContextMap(r, nblL * 64, ntreesL); r = rcml;
+		(ByteBuffer cmapL, BrReader rcml) = brReadContextMap(r, nblL * 64, ntreesL); r = rcml;
 		(Int ntreesD, BrReader rntd) = brReadVarLen(r); r = rntd;
-		(Int[] cmapD, BrReader rcmd) = brReadContextMap(r, nblD * 4, ntreesD); r = rcmd;
+		(ByteBuffer cmapD, BrReader rcmd) = brReadContextMap(r, nblD * 4, ntreesD); r = rcmd;
 
 		// 4. Prefix code arrays
 		BrHuff[] litHuffs = [];
@@ -615,25 +655,27 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 		}
 
 		// 5. Meta-block decode loop
-		Int[] rbOff = [0, 1, 2, 3, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1];
-		Int[] rbDelta = [0, 0, 0, 0, -1, 1, -2, 2, -3, 3, -1, 1, -2, 2, -3, 3];
+		ByteBuffer rData = r.data;
 		Int btypeL = 0; Int prevBtypeL = 1;
+		Int curCtxMode = ctxModes[0] ?? 0;
+		Int cmapBaseL = 0;
 		Int btypeI = 0; Int prevBtypeI = 1;
 		Int btypeD = 0; Int prevBtypeD = 1;
 		Int targetOutLen = len(out) + mLen;
-		while (len(out) < targetOutLen && len(out) < maxOut) {
+		Int outLimit = targetOutLen < maxOut ? targetOutLen : maxOut;
+		while (len(out) < outLimit) {
 			if (blenI == 0) {
 				(Int btSym, BrReader rbt) = brReadSym(r, btypeHuffI); r = rbt;
 				Int nextBt = btSym == 0 ? prevBtypeI : (btSym == 1 ? ((btypeI + 1) % nblI) : (btSym - 2));
 				prevBtypeI = btypeI; btypeI = nextBt;
-				(Int bl, BrReader rbl) = brReadBlockLen(r, blenHuffI); r = rbl; blenI = bl;
+				(Int bl, BrReader rbl) = brReadBlockLen(r, blenHuffI, tbl); r = rbl; blenI = bl;
 			}
 			blenI = blenI - 1;
 			BrHuff ch = cmdHuffs[btypeI] ?? emptyHuff;
 			(Int cmdSym, BrReader rc) = brReadSym(r, ch); r = rc;
-			(Int insLen, Int copyLen, Bool distZero, BrReader rcd) = brDecodeCmd(r, cmdSym); r = rcd;
+			(Int insLen, Int copyLen, Bool distZero, BrReader rcd) = brDecodeCmd(r, cmdSym, tbl); r = rcd;
 
-			// Literals (inlined bit-reader & 8-bit LUT fast path — zero BrReader CoW per literal)
+			// Literals (inlined bit-reader & 10-bit LUT fast path — zero BrReader CoW per literal)
 			if (insLen > 0) {
 				Int bitBuf = r.bitBuf;
 				Int bitCount = r.bitCount;
@@ -642,7 +684,7 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 				Int curLen = len(out);
 				Int p1 = curLen >= 1 ? getU8(out, curLen - 1) : 0;
 				Int p2 = curLen >= 2 ? getU8(out, curLen - 2) : 0;
-				Int litLim = targetOutLen - curLen;
+				Int litLim = outLimit - curLen;
 				Int litCount = insLen < litLim ? insLen : litLim;
 				for (Int li = 0; li < litCount; li = li + 1) {
 					if (blenL == 0) {
@@ -650,12 +692,16 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 						(Int btSym, BrReader rbt) = brReadSym(r, btypeHuffL); r = rbt;
 						Int nextBt = btSym == 0 ? prevBtypeL : (btSym == 1 ? ((btypeL + 1) % nblL) : (btSym - 2));
 						prevBtypeL = btypeL; btypeL = nextBt;
-						(Int bl, BrReader rbl) = brReadBlockLen(r, blenHuffL); r = rbl; blenL = bl;
+						curCtxMode = ctxModes[btypeL] ?? 0;
+						cmapBaseL = btypeL * 64;
+						(Int bl, BrReader rbl) = brReadBlockLen(r, blenHuffL, tbl); r = rbl; blenL = bl;
 						bitBuf = r.bitBuf; bitCount = r.bitCount; bytePos = r.bytePos;
 					}
 					blenL = blenL - 1;
-					Int ctx = brLiteralContext(ctxModes[btypeL] ?? 0, p1, p2);
-					Int treeIdx = cmapL[btypeL * 64 + ctx] ?? 0;
+					Int ctx = curCtxMode == 2
+						? (getU8(utf8Lut, p1) | getU8(utf8Lut, 256 + p2))
+						: (curCtxMode == 0 ? (p1 & 63) : (curCtxMode == 1 ? ((p1 >> 2) & 63) : brLiteralContext(curCtxMode, p1, p2, utf8Lut)));
+					Int treeIdx = getU8(cmapL, cmapBaseL + ctx);
 					BrHuff lh = litHuffs[treeIdx] ?? emptyHuff;
 					Int lit = 0;
 					if (lh.singleSym >= 0) {
@@ -663,11 +709,11 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 					} else {
 						Int maxB = lh.maxBits;
 						while (bitCount < maxB && bytePos < endPos) {
-							bitBuf = bitBuf | (getU8(r.data, bytePos) << bitCount);
+							bitBuf = bitBuf | (getU8(rData, bytePos) << bitCount);
 							bitCount = bitCount + 8;
 							bytePos = bytePos + 1;
 						}
-						Int entry = getU32(lh.lut, (bitBuf & 255) * 4);
+						Int entry = getU32(lh.lut, (bitBuf & lh.lutMask) * 4);
 						Int cl = entry & 31;
 						if (cl > 0) {
 							lit = entry >> 5;
@@ -693,27 +739,30 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 				}
 				r = r with { bitBuf: bitBuf, bitCount: bitCount, bytePos: bytePos };
 			}
-			if (len(out) >= targetOutLen) { break; }
+			Int curOut = len(out);
+			if (curOut >= outLimit) { break; }
 
 			// Distance
 			Int dist = 0;
 			if (distZero) {
-				dist = distRb[distRbIdx & 3] ?? 4;
+				Int rbi = distRbIdx & 3;
+				dist = rbi == 0 ? rb0 : (rbi == 1 ? rb1 : (rbi == 2 ? rb2 : rb3));
 			} else {
 				if (blenD == 0) {
 					(Int btSym, BrReader rbt) = brReadSym(r, btypeHuffD); r = rbt;
 					Int nextBt = btSym == 0 ? prevBtypeD : (btSym == 1 ? ((btypeD + 1) % nblD) : (btSym - 2));
 					prevBtypeD = btypeD; btypeD = nextBt;
-					(Int bl, BrReader rbl) = brReadBlockLen(r, blenHuffD); r = rbl; blenD = bl;
+					(Int bl, BrReader rbl) = brReadBlockLen(r, blenHuffD, tbl); r = rbl; blenD = bl;
 				}
 				blenD = blenD - 1;
 				Int dctx = copyLen <= 4 ? (copyLen - 2) : 3;
-				Int dtreeIdx = cmapD[btypeD * 4 + dctx] ?? 0;
+				Int dtreeIdx = getU8(cmapD, btypeD * 4 + dctx);
 				BrHuff dh = distHuffs[dtreeIdx] ?? emptyHuff;
 				(Int dsym, BrReader rd) = brReadSym(r, dh); r = rd;
 				if (dsym < 16) {
-					Int idx = (distRbIdx - (rbOff[dsym] ?? 0)) & 3;
-					dist = (distRb[idx] ?? 4) + (rbDelta[dsym] ?? 0);
+					Int idx = (distRbIdx - (tbl.rbOff[dsym] ?? 0)) & 3;
+					Int rbVal = idx == 0 ? rb0 : (idx == 1 ? rb1 : (idx == 2 ? rb2 : rb3));
+					dist = rbVal + (tbl.rbDelta[dsym] ?? 0);
 				} else if (dsym < 16 + ndirect) {
 					dist = dsym - 15;
 				} else {
@@ -723,16 +772,17 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 					(Int dex, BrReader rde) = brReadBits(r, ndistbits); r = rde;
 					dist = ((offset + dex) << npostfix) + (hcode & postfixMask) + ndirect + 1;
 				}
-				Int curOutLen = len(out);
-				Int maxDist = curOutLen < maxBackward ? curOutLen : maxBackward;
+				Int maxDist = curOut < maxBackward ? curOut : maxBackward;
 				if (dsym != 0 && dist <= maxDist && dist > 0) {
 					distRbIdx = (distRbIdx + 1) & 3;
-					distRb = setIntAt(distRb, distRbIdx, dist);
+					if (distRbIdx == 0) { rb0 = dist; }
+					else if (distRbIdx == 1) { rb1 = dist; }
+					else if (distRbIdx == 2) { rb2 = dist; }
+					else { rb3 = dist; }
 				}
 			}
 
 			// LZ77 back-reference copy (or RFC 7932 static dictionary lookup)
-			Int curOut = len(out);
 			Int maxDist = curOut < maxBackward ? curOut : maxBackward;
 			if (dist <= 0) { return null; }
 			if (dist > maxDist) {
@@ -743,21 +793,26 @@ export pure ByteBuffer? decompressBrotli(ByteBuffer src, Int startOff = 0, Int c
 				Int wordIdx = wordId & ((1 << nbits) - 1);
 				Int tid = wordId >> nbits;
 				if (tid >= 121) { return null; }
-				ByteBuffer dictBuf = create(0);
-				if let (cd = cachedDict) {
-					dictBuf = cd;
-				} else {
-					dictBuf = brLoadStaticDict();
-					cachedDict = dictBuf;
+				if (cachedDict == null) {
+					cachedDict = brInitDictCache();
 				}
-				Int wordOff = brDictOffset(copyLen) + wordIdx * copyLen;
-				out = brApplyDictWord(out, dictBuf, wordOff, copyLen, tid);
+				if let (dictCache = cachedDict) {
+					Int wordOff = brDictOffset(copyLen) + wordIdx * copyLen;
+					out = brApplyDictWord(out, dictCache, wordOff, copyLen, tid);
+				}
 				continue;
 			}
-			for (Int ci = 0; ci < copyLen && len(out) < targetOutLen; ci = ci + 1) {
-				Int srcIdx = len(out) - dist;
-				Int b = getU8(out, srcIdx);
-				out = pushU8(out, b);
+			Int nCopy = copyLen < (outLimit - curOut) ? copyLen : (outLimit - curOut);
+			if (dist == 1) {
+				Int b = getU8(out, curOut - 1);
+				for (Int ci = 0; ci < nCopy; ci = ci + 1) {
+					out = pushU8(out, b);
+				}
+			} else {
+				Int srcIdx = curOut - dist;
+				for (Int ci = 0; ci < nCopy; ci = ci + 1) {
+					out = pushU8(out, getU8(out, srcIdx + ci));
+				}
 			}
 		}
 	}
