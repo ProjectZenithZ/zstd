@@ -9,3 +9,5 @@ jobs:
     uses: ProjectZenithZ/.github/.github/workflows/pr-gate.yml@main
     with:
       run_bench: true
+      check_cmd: "z parse src"
+      test_cmd: "z parse src"
