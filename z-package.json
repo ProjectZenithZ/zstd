@@ -1,6 +1,6 @@
 {
   "name": "std",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Z standard library: strings, buffers, collections, math, filesystem, I/O, compression and concurrency.",
   "src": "src",
   "tests": "tests",
