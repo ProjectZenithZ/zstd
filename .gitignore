@@ -5,3 +5,6 @@ out/
 .vscode/
 *.swp
 *.swo
+
+# macOS
+._*
