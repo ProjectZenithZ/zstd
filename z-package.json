@@ -3,8 +3,14 @@
   "version": "0.1.0",
   "src": "src",
   "tests": "tests",
+  "platforms": ["macos", "linux", "windows", "wasm"],
   "nativeLibs": {
-    "z_std": "native/target/release/libz_std.dylib"
+    "z_std": {
+      "darwin-arm64": "native/prebuilt/darwin-arm64/libz_std.dylib",
+      "linux-x64": "native/prebuilt/linux-x64/libz_std.so",
+      "windows-x64": "native/prebuilt/windows-x64/z_std.dll",
+      "default": "native/target/release/libz_std.dylib"
+    }
   },
   "assetLoaders": [
     {

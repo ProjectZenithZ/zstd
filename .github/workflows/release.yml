@@ -13,31 +13,74 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
+  publish-source:
+    name: Publish Source Package to ZNexus (OIDC Provenance)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install prebuilt z CLI
+        shell: bash
+        run: |
+          curl -fsSL https://api.nexus.zenithlang.dev/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Publish source package to ZNexus
+        env:
+          ZNEXUS_TOKEN: ${{ secrets.ZNEXUS_TOKEN }}
+        run: z publish --namespace zenith
+
   build:
+    needs: publish-source
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: macos-latest
-            target: aarch64-apple-darwin
-            name: macos-arm64
+            rust_target: aarch64-apple-darwin
+            nexus_target: darwin-arm64
+            lib_file: libz_std.dylib
           - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            name: linux-x64
+            rust_target: x86_64-unknown-linux-gnu
+            nexus_target: linux-x64
+            lib_file: libz_std.so
+          - os: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+            nexus_target: windows-x64
+            lib_file: z_std.dll
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.rust_target }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: native
-      - name: Build native FFI (${{ matrix.name }})
-        run: cargo build --release --target ${{ matrix.target }} --manifest-path native/Cargo.toml
-      - name: Package zstd tarball
+      - name: Build native FFI (${{ matrix.nexus_target }})
+        run: cargo build --release --target ${{ matrix.rust_target }} --manifest-path native/Cargo.toml
+      - name: Install prebuilt z CLI
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            mkdir -p "$HOME/.local/bin"
+            curl -fsSL "https://cdn.nexus.zenithlang.dev/packages/zenith/zlang/0.1.0/windows-x64.tar.gz" -o /tmp/zlang.tar.gz
+            tar -xzf /tmp/zlang.tar.gz -C "$HOME/.local/bin"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          else
+            curl -fsSL https://api.nexus.zenithlang.dev/install.sh | bash
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Attach native binary to ZNexus (${{ matrix.nexus_target }})
+        shell: bash
+        env:
+          ZNEXUS_TOKEN: ${{ secrets.ZNEXUS_TOKEN }}
+        run: |
+          z publish --namespace zenith \
+            --target "${{ matrix.nexus_target }}" \
+            --artifact "native/target/${{ matrix.rust_target }}/release/${{ matrix.lib_file }}"
+      - name: Package GitHub Release tarball
         shell: bash
         run: |
           TAG="${GITHUB_REF_NAME}"
@@ -48,13 +91,13 @@ jobs:
           mkdir -p "${STAGE}/native/lib"
           cp z-package.json "${STAGE}/"
           cp -R src "${STAGE}/"
-          cp native/target/${{ matrix.target }}/release/libz_std.* "${STAGE}/native/lib/"
-          ARCHIVE="zstd-${TAG}-${{ matrix.name }}.tar.gz"
+          cp "native/target/${{ matrix.rust_target }}/release/${{ matrix.lib_file }}" "${STAGE}/native/lib/"
+          ARCHIVE="zstd-${TAG}-${{ matrix.nexus_target }}.tar.gz"
           tar -czf "${ARCHIVE}" -C dist std
-          shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256"
+          sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: zstd-${{ matrix.name }}
+          name: zstd-${{ matrix.nexus_target }}
           path: |
             zstd-*.tar.gz
             zstd-*.tar.gz.sha256
@@ -67,7 +110,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Create GitHub Release
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -75,7 +118,11 @@ jobs:
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
             TAG="${{ inputs.tag }}"
           fi
-          gh release create "${TAG}" dist/* \
-            --repo "${{ github.repository }}" \
-            --title "zstd ${TAG}" \
-            --generate-notes
+          if gh release view "${TAG}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/* --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "${TAG}" dist/* \
+              --repo "${{ github.repository }}" \
+              --title "zstd ${TAG}" \
+              --generate-notes
+          fi
