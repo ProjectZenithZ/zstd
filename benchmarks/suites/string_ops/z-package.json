@@ -1,9 +1,10 @@
 {
   "name": "bench",
   "version": "0.1.0",
+  "description": "zstd benchmark suite: string operations.",
   "src": "src",
   "entry": "bench.Main",
   "dependencies": {
-    "z:zstd": "0.1.0"
+    "zenith:std": "0.1.0"
   }
 }
