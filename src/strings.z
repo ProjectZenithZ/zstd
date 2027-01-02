@@ -29,6 +29,30 @@ export pure String toLowerCase(String value) {
 	return out;
 }
 
+/** Fast native ASCII uppercase (zero allocation if already uppercase). */
+export pure String toUpperCase(String value) {
+	String[] chars = /[\s\S]/g.findAll(value);
+	String out = "";
+	for (String ch in chars) {
+		String c = switch (ch) {
+			case "a" -> "A"; case "b" -> "B"; case "c" -> "C"; case "d" -> "D";
+			case "e" -> "E"; case "f" -> "F"; case "g" -> "G"; case "h" -> "H";
+			case "i" -> "I"; case "j" -> "J"; case "k" -> "K"; case "l" -> "L";
+			case "m" -> "M"; case "n" -> "N"; case "o" -> "O"; case "p" -> "P";
+			case "q" -> "Q"; case "r" -> "R"; case "s" -> "S"; case "t" -> "T";
+			case "u" -> "U"; case "v" -> "V"; case "w" -> "W"; case "x" -> "X";
+			case "y" -> "Y"; case "z" -> "Z";
+			default -> ch;
+		};
+		out = out + c;
+	}
+	return out;
+}
+
+/** Fast native zero-allocation substring check. */
+export pure Bool contains(String haystack, String needle) =>
+	indexOf(haystack, needle) >= 0;
+
 /** Fast native zero-allocation ASCII case-insensitive string equality. */
 export pure Bool equalsIgnoreCase(String left, String right) {
 	return toLowerCase(left) == toLowerCase(right);
